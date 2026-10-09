@@ -1,0 +1,23 @@
+Parameter,Value
+Mean Radius (m),0.048299999999999996
+Blade Height (m),0.005
+Hub Radius (m),0.0458
+Rotor Radius (m),0.0508
+Blade Solidity (unitless),1.25
+Turbine RPM (RPM),35000.0
+Turbine Torque (Nm),32.55202680901303
+Expected Torque (Nm),17.6088560837725
+Degree of Reaction (unitless),0.0
+Number of Blades (unitless),48.0
+Chord (m),0.01
+Blade Spacing (m),0.006322455215349458
+Inlet Area (m^2),0.0025
+Inlet Velocity (m/s),1504.6779572095934
+Outlet Velocity (m/s),1229.851664315276
+Relative Velocity (m/s),1362.7018230870854
+Inlet Absolute Angle (deg),55.38465094241807
+Outlet Absolute Angle (deg),45.97234040924939
+Inlet Relative Angle (deg),51.15253045415123
+Zweifel Loading Coefficient (unitless),1.0
+Predicted Turbine Efficiency (unitless),0.03331760781808056
+Expected Horsepower (HP),86.55119971280904

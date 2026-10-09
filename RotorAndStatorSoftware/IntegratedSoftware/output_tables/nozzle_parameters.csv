@@ -1,0 +1,30 @@
+Parameter,Value
+Inlet Total Pressure (Pa),2653999.9988081516
+Exit Total Pressure (Pa),275790.2916
+Ambient Pressure (Pa),275790.2916
+Mass Flow Rate (kg/s),0.317514659
+Inlet Total Temperature (K),1054.0
+Specific Heat Ratio (unitless),1.134
+Gas Constant (J/(mol*K)),8.3145
+Molar Mass (kg/mol),15.379
+Number of Nozzles (unitless),4.0
+Specific Gas Constant (J/(kg*K)),540.6398335392419
+Inlet Density (kg/m^3),4.657493599482142
+Exit Velocity (m/s),1504.6779572095934
+Throat Temperature (K),987.8163074039363
+Throat Pressure (Pa),1533042.7456251038
+Throat Density (kg/m^3),2.870582495425775
+Throat Velocity (m/s),778.2132902350802
+Throat Area (m^2),9.238648875866446e-05
+Exit Mach Number (unitless),2.1397360830789123
+Exit Density (kg/m^3),0.6324487400625536
+Exit Area (m^2),0.00033365288930712695
+Exit Temperature (K),806.5765689217965
+Throat Radius (m),0.005422871261766275
+Exit Radius (m),0.010305581653659558
+Nozzle Throat Area (m^2),2.3096622189666115e-05
+Nozzle Exit Area (m^2),8.341322232678174e-05
+Nozzle Throat Radius (m),0.0027114356308831373
+Nozzle Exit Radius (m),0.005152790826829779
+Nozzle Length (m),0.00911126163059514
+Nozzle Exit Total Pressure (Pa),2653999.9988081516

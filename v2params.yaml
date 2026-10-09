@@ -1,0 +1,188 @@
+###################################################################################################
+#                        Welcome to the Marlin Project's source of truth!                         #
+#                                                                                                 #
+# Why are we doing this?:                                                                         #
+#   As our project grows, it gets hard to keep track of the values on everyone's subsystems as    #
+#   they get more and more complicated. Consolidating all of our important design parameters,     #
+#   inputs and outputs in the same file helps reduce miscommunications and ensures everyone is in #
+#   the same page.                                                                                #
+# What the hell is a YAML?:                                                                       #
+#   YAML is a type of files that allows people to write data in a way that is readable to both a  #
+#   person AND a computer. As opposed to other filetypes like JSON and XML, the syntax is pretty  #
+#   nice and readable and will thus make a good reference for programmers and non-programmers in  #
+#   the team.                                                                                     #
+# (video explaining how to use a YAML) https://www.youtube.com/watch?v=BEki_rsWu4E                #
+#                                                                                                 #
+# Basic rules:                                                                                    #
+#   1. Be clear with naming, limit acronym usage on any parameters you add                        #
+#   2. Write the units in a comment using parenthesis and maintain unit system consistency        #
+#   3. Write your name next to any parameters you own, notify owners of inputs before             #
+#      changing them                                                                              #
+#   4. Do not change OUTPUTS manually, only code should do this!!!                                #
+#   5. No slop, only throw a value here if it actually is useful information. EX: things like     #
+#      shaft speed, design propellant temps... Not things like super specific shaft dimensions or #
+#      random off-design conditions                                                               #
+#   6. Check if the value is already there before adding it                                       #
+#                                                                                                 #
+# If you have any questions about how to use this document, reach out to Alejandro Diaz Contreras #
+# adiazcon@purdue.edu                                                                             #
+#                                                                                                 #
+###################################################################################################
+
+
+######################################
+###### TURBOPUMP SYSTEMS DESIGN ######
+######################################
+
+# High level performance (INPUTS)
+
+lox_inlet_design_pressure: 50 #(psi) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+lox_inlet_design_temperature: 162.27 #(R) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+lox_outlet_design_pressure: 1000 #(psi) Alejandro Diaz Contreras
+lox_design_mdot: 15.4 #(lbm/s) Alejandro Diaz Contreras
+
+kero_inlet_design_pressure: 50 #(psi) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+kero_outlet_design_pressure: 1000 #(psi) Alejandro Diaz Contreras
+kero_inlet_design_temperature: 536.67 #(R) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+kero_design_mdot: 7.4 #(lbm/s) Alejandro Diaz Contreras
+
+
+# Performance dispersion (INPUTS)
+
+min_ambient_temperature: 491.67 #(R) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+max_ambient_temperature: 563.67 #(R) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+
+min_lox_tank_press: 14.7 #(psi) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+max_lox_tank_press: 14.7 #(psi) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+
+min_kero_tank_press: 75 #(psi) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+max_kero_tank_press: 75 #(psi) Alejandro Diaz Contreras NOT FINALIZED, ASK BEFORE USING
+
+
+# High level systems (OUTPUTS)
+
+
+
+
+########################
+###### SUBSYSTEMS ######
+########################
+
+# Rotor (INPUTS)
+
+shaft_speed: 40000 #(RPM) Alejandro Diaz Contreras
+#rotor_moment_of_inertia: -------------------------------------------------- #(lbm*in^2) Daniel Bennet
+
+
+# Rotor (OUTPUTS)
+
+#lox_coolant_rate: --------------------------------------------------------- #(lb/s) James Nida
+#fuel_coolant_rate: -------------------------------------------------------- #(lb/s) James Nida
+
+
+# IPS (INPUTS)
+
+#IPS_gap_width: ------------------------------------------------------------ #(in) Chris Suffredini
+
+# Pump (INPUTS)
+P_RPM_GG_Start: 30000 #(RPM) 
+P_Power_GG_Start: 15.192 #(kW) 
+P_fos_power: 1.5 # (unitless)
+
+# Cold Gas (INPUTS)
+
+P_Tank_Cold_Gas: 2500 #(psi)
+P0_Cold_Gas: 600 #(psi)
+T0_Cold_Gas: 300 #(K)
+R_N2: 296.8 #(J/kg-K)
+gamma_N2: 1.4 #(unitless)
+rho_N2: 1.2506 #(kg/m^3)
+N2_standard_temp: 298 #(K)
+N2_standard_pressure: 101325 #(Pa)
+# TODO: isenthalpic calc for temp
+
+# Gas generator (INPUTS)
+
+GG_chamber_design_pressure: 384.93015594 #(psi) Miles Cohen
+GG_chamber_OF: 0.28 # 0.28 # 0.202 #(Unitless) Miles Cohen
+GG_oxidizer: "O2(L)" # LOX
+# GG_fuel: "C2H5OH(L)" # Ethanol
+GG_fuel: "C3H8O,2propanol" # IPA
+
+GG_fuel_inlet_temp: 536.67 #(R)
+GG_oxidizer_inlet_temp: 162.27 #(R)
+GG_c_star_efficiency: 0.65 #(m/s) Miles Cohen
+
+# Stator (INPUTS)
+
+S_design_exit_pressure: 30 #(psi) Amanjyoti Mridha
+S_cg_design_exit_pressure: 30 #(psi) Amanjyoti Mridha
+S_inlet_pressure: 384.93015594 #(psi) Amanjyoti Mridha
+S_mass_flow_rate: 0.7 #(lbs/s) Amanjyoti Mridha
+S_inlet_temperature: 1054 #(K) Amanjyoti Mridha
+S_inlet_specific_heat: 1.134 #(unitless) Amanjyoti Mridha
+S_inlet_gas_constant: 8.3145 # (J/mol-K) Amanjyoti Mridha R universal
+S_inlet_molar_mass: 15.379 #(g/mol) Amanjyoti Mridha
+S_number_nozzles: 4 #(unitless) Amanjyoti Mridha
+S_alpha1: 0 #(deg) Amanjyoti Mridha
+S_throat_turning_fraction: 1 #(unitless) Amanjyoti Mridha
+S_leading_edge_thickness: 0.002  #(m) Amanjyoti Mridha
+S_cg_leading_edge_thickness: 0.002  #(m) Amanjyoti Mridha
+S_trailing_edge_thickness: 0.0016 #(m) Amanjyoti Mridha
+S_leading_edge_dist_frac: 0.25 #(unitless) Amanjyoti Mridha
+S_bezier_tension: 0.5 #(unitless) Amanjyoti Mridha
+S_num_cold_gas_nozzles: 2
+
+# Turbine (INPUTS)
+
+T_design_power_output: 40 #(HP) Amanjyoti Mridha
+T_design_rpm: 35000 #(RPM) Amanjyoti Mridha
+T_rotor_radius: 1.9685 #(in) Amanjyoti Mridha
+T_blade_height: 5 #(mm) Amanjyoti Mridha
+T_blade_disk_thickness: 1.75 # 5 #(mm) Amanjyoti Mridha
+T_blade_solidity: (1/0.8) #(unitless) Amanjyoti Mridha
+T_degree_of_reaction: 0 #(unitless) Amanjyoti Mridha comments: pure impulse turbine
+T_num_blades: 40 #(unitless) Amanjyoti Mridha
+T_chord: 1 #(cm) Amanjyoti Mridha
+T_partial_admission: 0.6 #(unitless) Amanjyoti Mridha
+T_predicted_efficiency_init: 0.33 # 0.33 #(unitless) Amanjyoti Mridha 0.25
+T_tip_clearance: 0.040 # in Amanjyoti Mridha
+T_rounds: 0.01785 # (cm) Amanjyoti Mridha
+T_target_passage_dist: 0.0045 # (m) Amanjyoti Mridha
+T_fos_power: 2 #(unitless) Amanjyoti Mridha
+T_FlowDomain_Outlet_Length: 0.04 #(m) Amanjyoti Mridha
+
+T_dynamic_viscosity: 5.5522e-5 #(Pa-s) Amanjyoti Mridha
+T_c_p: ((10.8660+11.6259+12.9042)/3 * 0.238845896632776) #(Btu/(lb*degF)) Amanjyoti Mridha
+
+T_rotor_mesh_blades_visible: 2
+
+# Turbine (OUTPUTS)
+
+#turbine_efficiency: ------------------------------------------------------- #(Unitless) Amanjyoti Mridha
+
+##############################
+###### UNIT CONVERSIONS ######
+##############################
+
+lbm_to_kg: 0.45359237 #(kg/lbm) 
+hp_to_watt: 745.7 #(W/HP) 
+rpm_to_rad_per_sec: (2*3.141592653589793/60) #(rad/s)/(RPM) 
+cm_to_m: 0.01 #(m/cm) 
+mm_to_m: 0.001 #(m/mm)
+bar_to_pa: 100000 #(Pa/bar)
+psi_to_pa: 6894.75729 #(Pa/psi)
+psi_to_bar: 0.0689475729 #(bar/psi)
+in_to_cm: 2.54 #(cm/in)
+in_to_m: 0.0254 #(m/in)
+kw_to_hp: 1.34102209 #(hp/kw)
+hp_to_kw: 0.74569987 #(kw/hp)
+lbft_to_nm: 1.3558179483 #(Nm/lbft)
+cfm_to_m3ps: 0.000471947 #(m^3/s)/SCFM
+R_to_K: 0.5555555556 #(K/R)
+J_KG_K_to_BTU_LBM_R: 0.000238845896632776 #(Btu/(lbm*R))/(J/(kg*K))
+
+##############################
+######     Constants    ######
+##############################
+P_atm_pa: 101325 #(Pa) 

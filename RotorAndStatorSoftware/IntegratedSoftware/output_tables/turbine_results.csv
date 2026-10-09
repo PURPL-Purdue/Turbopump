@@ -1,0 +1,12 @@
+Parameter,Value
+Force_centrifugal (N),0.053578682763109266
+stress_centrifugal (N/m^2),3070.330956306314
+Force_tangential (N),542.7936808668053
+Force_axial (N),56.20922192884471
+torque_blade (Nm),0.7599111532135274
+torque_turbine (Nm),1229.753363371834
+P (W),4507281.487445675
+Force_gas (N),545.6963043843905
+Moment_Bending (Nm),0.01591614221121139
+I (m^4),1.6666666666666669e-10
+stress_gas (N/m^2),16370889.131531706

@@ -1,0 +1,16 @@
+shapely
+numpy
+scipy
+matplotlib
+pandas
+requests
+pillow
+sympy
+openpyxl
+plotly
+pyvista
+PyQt5
+pyyaml
+cea
+gmsh
+CoolProp

@@ -1,5 +1,25 @@
 /Turbine Assembly/cgrotor.png
 /Turbine Assembly/cgrotor.svg
-Rotor And Stator Software/Integrated Software/rotordynamics.py
-Rotor And Stator Software/Integrated Software/turbine_design/__pycache__
-Rotor And Stator Software/Integrated Software/KackerOkapuu/.vscode
+RotorAndStatorSoftware/IntegratedSoftware/rotordynamics.py
+RotorAndStatorSoftware/IntegratedSoftware/turbine_design/__pycache__
+RotorAndStatorSoftware/IntegratedSoftware/KackerOkapuu/.vscode
+RotorAndStatorSoftware/IntegratedSoftware/output_tables/gg_param_sweep_results
+RotorAndStatorSoftware/IntegratedSoftware/output_tables/Archive
+RotorAndStatorSoftware/IntegratedSoftware/output_tables/stator_case
+RotorAndStatorSoftware/IntegratedSoftware/output_tables/impulse_turbine_case
+RotorAndStatorSoftware/IntegratedSoftware/turbine_case
+RotorAndStatorSoftware/IntegratedSoftware/stator_case
+RotorAndStatorSoftware/ImpellerCode/
+Testing
+RotorAndStatorSoftware/IntegratedSoftware/output_tables/*.step
+RotorAndStatorSoftware/IntegratedSoftware/v2_output_tables/models
+RotorAndStatorSoftware/IntegratedSoftware/output_tables/models
+
+*.step
+
+*.stl
+
+Full Assembly
+Archive
+
+.vscode
