@@ -172,13 +172,19 @@ def solve_GG(mdot_total: Q_, of_core: Q_, insert_id: str) -> dict:
 
 IN_COLS = ["mdot_total_kg_s", "OF_core", "insert_id", "P_N2_purge_psi", "P_c_torch_psi", "OF_torch"]
 
+# OUT_COLS = [
+#     "P_IPA_psi", "P_LOx_psi", "P_N2_purge_psi", "P_CH4_psi", "P_GOx_psi",
+#     "P_c_psi", "temp_K", "OF_core", "OF_overall", "mdot_total_kg_s", 
+#     "mdot_torch_kg_s", "P_c_torch_psi", "OF_torch",
+#     "insert_id", "cooling_pct",
+#     "mdot_IPA_kg_s", "mdot_LOx_kg_s", "mdot_film_kg_s",
+#     "mdot_CH4_kg_s", "mdot_GOx_kg_s",
+#     "stiff_fuel", "stiff_ox", "stiff_film", "cstar_m_s", "warnings"
+# ]
+
 OUT_COLS = [
-    "P_IPA_psi", "P_LOx_psi", "P_N2_purge_psi", "P_CH4_psi", "P_GOx_psi",
-    "P_c_psi", "temp_K", "OF_core", "OF_overall", "mdot_total_kg_s", 
-    "mdot_torch_kg_s", "P_c_torch_psi", "OF_torch",
+    "P_IPA_psi", "P_LOx_psi", "P_c_psi", "temp_K", "OF_core", "OF_overall", "mdot_total_kg_s", 
     "insert_id", "cooling_pct",
-    "mdot_IPA_kg_s", "mdot_LOx_kg_s", "mdot_film_kg_s",
-    "mdot_CH4_kg_s", "mdot_GOx_kg_s",
     "stiff_fuel", "stiff_ox", "stiff_film", "cstar_m_s", "warnings"
 ]
 
@@ -237,8 +243,8 @@ def to_row(mdot: Q_, of_core: Q_, insert_id: str, P_purge: Q_, P_c_torch: Q_, of
 def main():
     script_dir = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--input", default="TestMatrix_Inputs.csv")
-    ap.add_argument("--output", default="TestMatrix_Outputs.csv")
+    ap.add_argument("--input", default="TestMatrix_Inputs_TEST.csv")
+    ap.add_argument("--output", default="TestMatrix_Outputs_TEST.csv")
     args = ap.parse_args()
 
     args.input = resolve_script_path(args.input, script_dir)

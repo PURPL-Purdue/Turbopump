@@ -7,7 +7,7 @@ from GG_Tenkara_Function_single import solve_GasGen_state
 # Global field parameters
 P_MIN = Q_(100.0, 'psi')
 P_MAX = Q_(1000.0, 'psi')
-NUM_POINTS = 25
+NUM_POINTS = 91
 P_AXIS = np.linspace(P_MIN, P_MAX, NUM_POINTS)
 VALID_INSERTS = ["0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%"]
 
