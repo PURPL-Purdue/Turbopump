@@ -4,6 +4,9 @@
   2. Chamber pressure (filled) with minimum-stiffness lines (black), and red diagonal
      hatching over the region where minimum stiffness < STIFF_THRESHOLD.
 
+Hover the mouse over either plot to see the full state (P_ox, P_fuel, mdot, Pc, O/F, min
+stiffness) at the nearest grid point.
+
 File format: array of shape (3, n_ox, n_fuel) = field[layer, ox, fuel] (rows are ox feed
 pressure, columns are fuel feed pressure), layers in the order mdot, Pc, OF.
 """
@@ -14,22 +17,22 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-# Select .npy to plot
-NPY_PATH = "GasGenerator_Field_10pct.npy"
+# Which .npy to plot. Set the path here (absolute, or relative to this script)
+NPY_PATH = "GasGen_Field_10pct.npy"
 
-# Must match the field generator
+# Must match the field generator (the .npy file does not store its pressure axis)
 P_MIN = 100.0    # psi
 P_MAX = 1000.0   # psi
 
-# O/F line spacing
+# O/F line spacing: OF_STEP_LOW up to OF_BREAK, then OF_STEP_HIGH above it
 OF_STEP_LOW = 0.2
 OF_STEP_HIGH = 0.4
 OF_BREAK = 1.0
-OF_TRIM_PERCENTILES = (0, 99)
+OF_TRIM_PERCENTILES = (0, 99)   # O/F lines span only this percentile band of the O/F data
 
 # Stiffness lines and mask
-STIFF_STEP = 0.1
-STIFF_THRESHOLD = 0.2
+STIFF_STEP = 0.1             # spacing between stiffness lines
+STIFF_THRESHOLD = 0.2        # region below this gets the red hatching and a solid red line
 
 DEFAULT_LAYERS = ("mdot", "Pc", "OF")
 
@@ -85,6 +88,12 @@ def plot_mdot_with_of(fig, ax, X, Y, mdot, of):
                       loc="upper left", fontsize=8)
     style(ax, "Total mdot (lb/s) with O/F lines")
 
+def min_stiffness(X, Y, pc):
+    """Minimum stiffness: the lower feed pressure against the shared chamber pressure,
+    (min(P_ox, P_fuel) - Pc) / Pc. NaN where Pc is NaN or not positive."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(pc > 0, (np.minimum(X, Y) - pc) / pc, np.nan)
+
 def plot_pc_with_stiffness(fig, ax, X, Y, pc):
     """Chamber pressure (filled) with dashed black min-stiffness lines, a solid red line at
     the threshold, and red hatching below it."""
@@ -97,11 +106,7 @@ def plot_pc_with_stiffness(fig, ax, X, Y, pc):
     cf = ax.contourf(X, Y, np.ma.masked_invalid(pc), levels=12, cmap="viridis")
     fig.colorbar(cf, ax=ax, label="Chamber pressure (psi)")
 
-    # Minimum stiffness: the lower feed pressure against the shared chamber pressure
-    p_up_min = np.minimum(X, Y)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        stiff = np.where(pc > 0, (p_up_min - pc) / pc, np.nan)
-    stiff = np.ma.masked_invalid(stiff)
+    stiff = np.ma.masked_invalid(min_stiffness(X, Y, pc))
     s_lo, s_hi = np.nanmin(stiff), np.nanmax(stiff)
     print(f"Min stiffness range: {s_lo:.3f} to {s_hi:.3f}")
 
@@ -137,6 +142,97 @@ def plot_pc_with_stiffness(fig, ax, X, Y, pc):
         ax.legend(handles=handles, loc="upper left", fontsize=8)
     style(ax, "Chamber pressure (psi) with min stiffness")
 
+def add_hover(fig, axes, p_ox, p_fu, mdot, pc, of, stiff):
+    """Hover tooltip: over either plot, show the full state at the grid point nearest the cursor.
+    All arrays are indexed [ox_idx, fuel_idx]. Uses blitting (when the backend supports it) so
+    the tooltip follows the mouse without redrawing the contours."""
+    axes = list(axes)
+    canvas = fig.canvas
+    blit = canvas.supports_blit
+    state = {"cell": None, "bg": None}
+
+    tips = []
+    for ax in axes:
+        tip = ax.annotate("", xy=(0, 0), xytext=(14, 14), textcoords="offset points",
+                          fontsize=8, family="monospace", multialignment="left",
+                          zorder=20, annotation_clip=False,
+                          bbox=dict(boxstyle="round,pad=0.4", fc="white", ec="0.3", alpha=0.95))
+        tip.set_visible(False)
+        tip.set_animated(blit)       # drawn by hand on mouse move, not on every full redraw
+        tips.append(tip)
+
+    def fmt(v, spec):
+        return format(v, spec) if np.isfinite(v) else "nan"
+
+    def tip_text(i, j):
+        head = f"P_ox   {p_ox[i]:.1f} psi\nP_fuel {p_fu[j]:.1f} psi\n"
+        if not np.isfinite(mdot[i, j]):
+            return head + "no steady state here"
+        s = stiff[i, j]
+        flag = f"  (< {STIFF_THRESHOLD:g})" if np.isfinite(s) and s < STIFF_THRESHOLD else ""
+        return (head +
+                f"mdot   {fmt(mdot[i, j], '.4f')} lb/s\n"
+                f"Pc     {fmt(pc[i, j], '.1f')} psi\n"
+                f"O/F    {fmt(of[i, j], '.2f')}\n"
+                f"stiff  {fmt(s, '.3f')}{flag}")
+
+    def on_draw(event):
+        # A full redraw wipes the tooltip: hide it and re-capture the clean background
+        for tip in tips:
+            tip.set_visible(False)
+        state["cell"] = None
+        if blit:
+            state["bg"] = canvas.copy_from_bbox(fig.bbox)
+
+    def refresh(shown_tip, ax):
+        if blit and state["bg"] is not None:
+            canvas.restore_region(state["bg"])
+            if shown_tip is not None:
+                ax.draw_artist(shown_tip)
+            canvas.blit(fig.bbox)
+        else:
+            canvas.draw_idle()
+
+    def on_move(event):
+        hit = None
+        if event.inaxes in axes and event.xdata is not None and event.ydata is not None:
+            ax = event.inaxes
+            hit = (axes.index(ax),
+                   int(np.argmin(np.abs(p_ox - event.xdata))),
+                   int(np.argmin(np.abs(p_fu - event.ydata))))
+        if hit == state["cell"]:
+            return                       # same grid point as before: nothing to redraw
+        state["cell"] = hit
+        for tip in tips:
+            tip.set_visible(False)
+        if hit is None:
+            refresh(None, None)
+            return
+        k, i, j = hit
+        ax, tip = axes[k], tips[k]
+        # Keep the box on screen: flip it to the other side of the point near the right/top edges
+        fx = (event.x - ax.bbox.x0) / ax.bbox.width
+        fy = (event.y - ax.bbox.y0) / ax.bbox.height
+        right, top = fx > 0.55, fy > 0.6
+        tip.set_ha("right" if right else "left")
+        tip.set_va("top" if top else "bottom")
+        tip.xyann = (-14 if right else 14, -14 if top else 14)
+        tip.xy = (p_ox[i], p_fu[j])
+        tip.set_text(tip_text(i, j))
+        tip.set_visible(True)
+        refresh(tip, ax)
+
+    def on_leave(event):
+        if state["cell"] is not None:
+            state["cell"] = None
+            for tip in tips:
+                tip.set_visible(False)
+            refresh(None, None)
+
+    canvas.mpl_connect("draw_event", on_draw)
+    canvas.mpl_connect("motion_notify_event", on_move)
+    canvas.mpl_connect("figure_leave_event", on_leave)
+
 def plot_field(path: Path, field: np.ndarray, names):
     n_layers, n_ox, n_fuel = field.shape       # field[layer, ox, fuel]: rows = ox, cols = fuel
     p_ox = np.linspace(P_MIN, P_MAX, n_ox)     # rows -> ox pressure
@@ -151,6 +247,7 @@ def plot_field(path: Path, field: np.ndarray, names):
     plot_pc_with_stiffness(fig, axes[0][1], X, Y, pc)
     fig.suptitle(path.stem)
     fig.tight_layout()
+    add_hover(fig, axes[0], p_ox, p_fu, mdot, pc, of, min_stiffness(X, Y, pc))
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])

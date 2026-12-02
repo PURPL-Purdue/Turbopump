@@ -20,13 +20,6 @@ def Pc_initial(p1: Q_, p2: Q_) -> Q_:
     out = 0.8 * min(p1.to('psi').m, p2.to('psi').m)
     return Q_(out, 'psi')
 
-def series_cda(*cdas: Q_) -> Q_:
-    """Effective Cda of orifices in series: (sum(1/c^2))^-1/2.
-    Returns a zero with area units if any Cda is zero."""
-    if any(c == 0 for c in cdas):
-        return 0.0 * cdas[0]
-    return sum(1.0 / c**2 for c in cdas) ** -0.5
-
 def get_cstar(P_c: Q_, OF: Q_) -> Q_:
     """Return c*(OF, Pc) in ft/s (from NASA CEA via RocketCEA, scaled by efficiency)."""
     cstar = cea.get_Cstar(Pc=P_c.to('psi').m, MR=OF.m)
@@ -52,8 +45,7 @@ def solve_GasGen_state(P_ox: Q_, P_fu: Q_, insert_id: str) -> dict[str, Q_]:
     def find_mass_flows(P_c: Q_) -> tuple[Q_, Q_, Q_]:
         mdot_ox = orifice_mdot(GG.LOx_Cda, P_ox, P_c, GG.LOx_rho)
         mdot_fuel = orifice_mdot(GG.IPA_Cda, P_fu, P_c, GG.IPA_rho)
-        film_Cda = series_cda(GG.Insert_Cda[insert_id], GG.IPA_Cda)
-        mdot_film = orifice_mdot(film_Cda, P_fu, P_c, GG.IPA_rho)
+        mdot_film = orifice_mdot(GG.Film_Cda[insert_id], P_fu, P_c, GG.IPA_rho)
         return mdot_ox, mdot_fuel, mdot_film
  
     def solve(Pc_guess: Q_) -> tuple[Q_, Q_, Q_]:

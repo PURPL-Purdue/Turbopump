@@ -6,27 +6,24 @@ from pint import Quantity as Q_
 class hardware:
 
     # Injector Parameters
-    LOx_Cda = Q_(0.00000190, 'm^2')     # Assumed Cd of 0.65 w/ #68 drill bit
-                                        # Last updated: Nov 5th, 2026 by Miles Cohen
+    LOx_Cda = Q_(0.00000128, 'm^2')     # Measured Cd of 0.44 w/ #68 drill bit
+                                        # Last updated: Dec 1st, 2026 by Arvin Peng
 
-    IPA_Cda = Q_(0.00000435, 'm^2')    # Assumed Cd of 0.65 w/ 3/64 drill bit
-                                        # Last updated: Nov 5th, 2026 by Miles Cohen
+    IPA_Cda = Q_(0.00000323, 'm^2')     # Measured Cd of 0.48 w/ 3/64 drill bit
+                                        # Last updated: Dec 1st, 2026 by Arvin Peng
 
-    Film_Cda = Q_(0.00001028, 'm^2')    # Assumed Cd of 0.65
-                                        # Last updated: Oct 28th, 2026 by Arvin Peng
-
-    # Film Cooling Inserts
-    Insert_Cda = {                      # Assumed Cd = 0.65
-        '0%':  Q_(0.0, 'm^2'),
-        '5%':  Q_(0.000000319, 'm^2'),
-        '10%': Q_(0.000000711, 'm^2'),
-        '15%': Q_(0.00000115, 'm^2'),
-        '20%': Q_(0.00000162, 'm^2'),
-        '25%': Q_(0.00000204, 'm^2'),
-        '30%': Q_(0.00000270, 'm^2'),
-        '35%': Q_(0.00000345, 'm^2'),
-        '40%': Q_(0.00000459, 'm^2')
-    }                                   # Last updated: Nov 5th, 2026 by Arvin Peng
+    # Film Cooling Parameters
+    Film_Cda = {
+        '0%':  Q_(0.0000000273, 'm^2'), # Measured Cd of ----
+        '5%':  Q_(0.000000381, 'm^2'),  # Measured Cd of 0.78
+        '10%': Q_(0.000000834, 'm^2'),  # Measured Cd of 0.75
+        '15%': Q_(0.00000120, 'm^2'),   # Measured Cd of 0.71
+        '20%': Q_(0.00000166, 'm^2'),   # Measured Cd of 0.68
+        '25%': Q_(0.00000194, 'm^2'),   # Measured Cd of 0.65
+        '30%': Q_(0.00000242, 'm^2'),   # Measured Cd of 0.60
+        '35%': Q_(0.00000304, 'm^2'),   # Measured Cd of 0.55
+        '40%': Q_(0.00000391, 'm^2')    # Measured Cd of 0.48
+    }                                   # Last updated: Dec 1st, 2026 by Arvin Peng
 
     # Venturi Parameters
     LOx_venturi_throat_diam = Q_(0.001, 'm')    # Venturi throat diameter

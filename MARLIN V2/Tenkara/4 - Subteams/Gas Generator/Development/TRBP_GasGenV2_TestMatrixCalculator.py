@@ -31,18 +31,11 @@ ceaTorch = CEA_Obj(oxName=GG.torch_ox_type, fuelName=GG.torch_fuel_type)
 # --------------------------------------------------------------------------
 
 MIN_STIFF = 0.20     # feed-system decoupling rule of thumb
-VENTURI_DP = Q_(30, 'psi')  # Venturi pressure drop
+VENTURI_DP = Q_(0.0, 'psi')  # Venturi pressure drop
 
 # --------------------------------------------------------------------------
 # Helper functions
 # --------------------------------------------------------------------------
-
-def series_cda(*cdas: Q_) -> Q_:
-    """Effective Cda of orifices in series: (sum(1/c^2))^-1/2.
-    Returns a zero with area units if any Cda is zero."""
-    if any(c == 0 for c in cdas):
-        return 0.0 * cdas[0]
-    return Q_(sum(1.0 / c**2 for c in cdas) ** -0.5, cdas[0].units)
 
 def orifice_dp(mdot: Q_, cda: Q_, rho: Q_) -> Q_:
     """Pressure drop needed to pass mdot through an orifice of effective area cda."""
@@ -53,8 +46,7 @@ def orifice_dp(mdot: Q_, cda: Q_, rho: Q_) -> Q_:
 
 def mass_flow_calculation(mdot_total: Q_, of_core: Q_, insert_id: str) -> dict:
     """Closed-form mass flows. The film flow is set by geometry, not chosen."""
-    film_cda_total = series_cda(GG.Insert_Cda[insert_id], GG.IPA_Cda)
-    r = film_cda_total / GG.IPA_Cda                  # mdot_film / mdot_fuel
+    r = GG.Film_Cda[insert_id] / GG.IPA_Cda                  # mdot_film / mdot_fuel
     mdot_fuel = mdot_total / (of_core + 1.0 + r)
     return {
         "mdot_ox": of_core * mdot_fuel,
@@ -135,11 +127,9 @@ def solve_GG(mdot_total: Q_, of_core: Q_, insert_id: str) -> dict:
     cool_pct = cooling_percent(flows["mdot_film"], mdot_total)
     pc, cstar = chamber_pressure(mdot_total, of_tot)
 
-    film_cda_total = series_cda(GG.Insert_Cda[insert_id], GG.IPA_Cda)
-
     dp_ox = orifice_dp(flows["mdot_ox"], GG.LOx_Cda, GG.LOx_rho)
     dp_fuel = orifice_dp(flows["mdot_fuel"], GG.IPA_Cda, GG.IPA_rho)
-    dp_film = orifice_dp(flows["mdot_film"], film_cda_total, GG.IPA_rho)
+    dp_film = orifice_dp(flows["mdot_film"], GG.Film_Cda[insert_id], GG.IPA_rho)
 
     p_ox = pc + dp_ox
     p_fuel = pc + dp_fuel

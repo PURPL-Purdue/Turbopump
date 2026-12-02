@@ -7,7 +7,7 @@ from GG_Tenkara_Function_single import solve_GasGen_state
 # Global field parameters
 P_MIN = Q_(100.0, 'psi')
 P_MAX = Q_(1000.0, 'psi')
-NUM_POINTS = 91
+NUM_POINTS = 25
 P_AXIS = np.linspace(P_MIN, P_MAX, NUM_POINTS)
 VALID_INSERTS = ["0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%"]
 
@@ -20,7 +20,7 @@ def check_insert(insert_id: str):
 
 def field_path(insert_id: str) -> Path:
     """Return the path for saved npy field."""
-    name = f"GasGenerator_Field_{insert_id.replace('%', 'pct')}.npy"
+    name = f"GasGen_Field_{insert_id.replace('%', 'pct')}.npy"
     return Path(__file__).with_name(name)
 
 def get_field(insert_id: str) -> np.ndarray:
@@ -147,19 +147,19 @@ def main():
     #     print(f"OF Ratio: {out["OF"]:.4f~P}")
 
     # Test Case
-    P_ox = Q_(341, 'psi')
-    P_fu = Q_(334, 'psi')
-    insert_id = '40%'
+    P_ox = Q_(500, 'psi')
+    P_fu = Q_(500, 'psi')
+    insert_id = '10%'
 
     out = get_GasGen_state(P_ox, P_fu, insert_id)
     print(f"Total Mdot: {out["Mdot"].to('kg/s'):.4f~P}")
     print(f"Chamber Pressure: {out["Pc"].to('psi'):.2f~P}")
     print(f"OF Ratio: {out["OF"]:.4f~P}")
 
-    out2 = solve_GasGen_state(P_ox, P_fu, insert_id)
-    print(f"Total Mdot: {out2["Mdot"].to('kg/s'):.4f~P}")
-    print(f"Chamber Pressure: {out2["Pc"].to('psi'):.2f~P}")
-    print(f"OF Ratio: {out2["OF"]:.4f~P}")
+    # out2 = solve_GasGen_state(P_ox, P_fu, insert_id)
+    # print(f"Total Mdot: {out2["Mdot"].to('kg/s'):.4f~P}")
+    # print(f"Chamber Pressure: {out2["Pc"].to('psi'):.2f~P}")
+    # print(f"OF Ratio: {out2["OF"]:.4f~P}")
 
 if __name__ == "__main__":
     main()

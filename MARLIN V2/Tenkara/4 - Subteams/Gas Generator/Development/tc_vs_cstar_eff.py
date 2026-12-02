@@ -219,8 +219,8 @@ def get_temp_at_eta(eta_target: float, OF: float = OF, PC_PSIA: float = PC_PSIA)
     """Interpolate chamber temperature at a requested c* efficiency."""
     if not 0.0 < eta_target <= 1.0:
         raise ValueError(f"eta_target {eta_target} must be in (0, 1]")
-    if not 0.01 <= OF <= 1.0:
-        raise ValueError(f"OF {OF} must be in [0.01, 1.0]")
+    if not 0.01 <= OF <= 2.0:
+        raise ValueError(f"OF {OF} must be in [0.01, 2.0]")
     if not 1.0 <= PC_PSIA <= 1000.0:
         raise ValueError(f"PC_PSIA {PC_PSIA} must be in [1, 1000]")
     OF = np.clip(OF, 0.01, 1.0)
