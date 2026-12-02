@@ -129,7 +129,7 @@ class Volute:
         self.staticP2 = calcDiffuserPressures(self.stagnationP1, self.At, self.targetA, self.avg_V, self.rho)
 
 if __name__ == "__main__":
-    lox_pump = Main.MakeDesign(Main.Propellant.LOX)
+    lox_pump = Main.CreatePump(Main.Propellant.LOX)
     lox_feed_P = lox_pump.DP.feed_pressure
     lox_H = lox_pump.DesignHeadRise
     lox_D2 = lox_pump.Impeller.d_2
@@ -178,6 +178,7 @@ if __name__ == "__main__":
     #plt.grid(True)
     #plt.show()
 
+    print("\n\n--LOX PUMP--\n")
     print(f"Specific speed: {lox_N_s:.4f}")
     print(f"Nq metric specific speed: {lox_N_q:.4f}")
     print(f"LOX pump head rise: {lox_H.to('m'):.4f}")
@@ -188,7 +189,7 @@ if __name__ == "__main__":
     print(f"Average velocity: {lox_avg_V.to('m/s'):.4f}")
     print(f"Tongue placement angle: {lox_theta_min.to("degrees"):.4f}")
     print(f"Start area: {Q_(lox_A_array[0], "cm^2").to('mm^2'):.4f}")
-    print(f"Throat area: {Q_(lox_A_array[-1], "cm^2").to("in^2"):.4f}")
+    print(f"Throat area: {Q_(lox_A_array[-1], "cm^2").to("mm^2"):.4f}")
     print(f"Static pressure inside LOX volute: {lox_staticP1.to('bar'):.4f}")
     print(f"Static pressure at LOX diffuser exit: {lox_staticP2.to('bar'):.4f}")
     print(f"Velocity at LOX diffuser exit: {lox_Vout.to('m/s'):.4f}")
@@ -197,7 +198,7 @@ if __name__ == "__main__":
     print(f"LOX Cp: {lox_Cp:.4f}")
     print(f"LOX Lc: {lox_Lc:.4f}")
 
-    ipa_pump = Main.MakeDesign(Main.Propellant.IPA)
+    ipa_pump = Main.CreatePump(Main.Propellant.IPA)
     ipa_feed_P = ipa_pump.DP.feed_pressure
     ipa_H = ipa_pump.DesignHeadRise
     ipa_D2 = ipa_pump.Impeller.d_2
@@ -246,7 +247,7 @@ if __name__ == "__main__":
     #plt.title = 'Volute cross-sectional area vs. wrap angle'
     #plt.grid(True)
     #plt.show()
-
+    print("\n\n--IPA PUMP--\n")
     print(f"Specific speed: {ipa_N_s:.4f}")
     print(f"Nq metric specific speed: {ipa_N_q:.4f}")
     print(f"IPA pump head rise: {ipa_H.to('m'):.4f}")
@@ -257,7 +258,7 @@ if __name__ == "__main__":
     print(f"Average velocity: {ipa_avg_V.to('m/s'):.4f}")
     print(f"Tongue placement angle: {ipa_theta_min.to("degrees"):.4f}")
     print(f"Start area: {Q_(ipa_A_array[0], "cm^2").to('mm^2'):.4f}")
-    print(f"Throat area: {Q_(ipa_A_array[-1], "cm^2").to("in^2"):.4f}")
+    print(f"Throat area: {Q_(ipa_A_array[-1], "cm^2").to("mm^2"):.4f}")
     print(f"Static pressure inside IPA volute: {ipa_staticP1.to('bar'):.4f}")
     print(f"Static pressure at IPA diffuser exit: {ipa_staticP2.to('bar'):.4f}")
     print(f"Velocity at IPA diffuser exit: {ipa_Vout.to('m/s'):.4f}")

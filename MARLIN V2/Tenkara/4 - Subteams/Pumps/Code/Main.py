@@ -87,7 +87,7 @@ impeller_blade_params = {
 		use_cubic = False,
 		le_ratio=2,
 		le_ratio_splitter = 4,
-		resolution=500,
+		resolution=300,
 		splitter_length_ratio=0.5
 	),
 
@@ -98,7 +98,7 @@ impeller_blade_params = {
 		use_cubic = False,
 		le_ratio=2,
 		le_ratio_splitter = 4,
-		resolution=500,
+		resolution=300,
 		splitter_length_ratio=0.6
 	)
 }
@@ -122,7 +122,7 @@ fluid_props = {
 
 color = {Propellant.LOX: 'blue', Propellant.IPA: 'green'}
 
-inducer_head_rise = {Propellant.LOX:Q_(49, 'm'), Propellant.IPA: Q_(0, 'm')}#Propellant.IPA: Q_(68, 'm')}  # sized for atmospheric feed pressure
+inducer_head_rise = {Propellant.LOX:Q_(40, 'm'), Propellant.IPA: Q_(0, 'm')}#Propellant.IPA: Q_(68, 'm')}  # sized for atmospheric feed pressure
 
 def CreatePump(propellant: Propellant):
 	return Pump.Pump(
@@ -169,19 +169,24 @@ def MakeDesign(propellant: Propellant):
 		# ----------------- INDUCER RADIAL EQUILIBRIUM -----------
 		from Inducer.RadialEquilibrium import InducerRadialEquilibrium
 		inducer_eq = InducerRadialEquilibrium(pump.Inducer, blade_thickness=Q_(1, 'mm'))
-		inducer_assm = inducer_eq.CreateCAD()
 		z = Q_(np.linspace(0, pump.Inducer.L_ax.to('m').magnitude, 200), 'm')
 		beta_ms = inducer_eq.blade_angle(z)				# rms radius angle at each z
 		r_ms = inducer_eq.mean_radius(z)
-		lead = r_ms.magnitude * np.tan(beta_ms.to('rad').magnitude)
+		lead = r_ms * np.tan(beta_ms)
 		beta_tip = np.degrees(np.arctan(lead / inducer_eq.R_t))	# R_t is the tip radius in m
 		beta_min = beta_tip.min()
 		print(f"Min blade angle {beta_min:.2f} deg at z = {z[beta_tip.argmin()].to('mm'):.2f}")
 		min_spacing = np.pi * 0.44 * np.sin(beta_min) / 2
 		print(f"Min blade spacing {min_spacing:.2f} in")
-		#inducer_eq.ShowCAD()
-		#exit()
+
+		print(f"Inducer solidity: {inducer_eq.solidity:.3f}")
 		#print(inducer_eq.GetOutletAngularMomentum())
+		# ----------------- INDUCER CAD ------------------
+		from Inducer.InducerCAD import InducerCAD
+		inducer_cad = InducerCAD(inducer_eq)
+		inducer_assm = inducer_cad.CreateCAD()
+		inducer_cad.ShowCAD()
+		#exit()
 	else:
 		inducer_eq = None
 	
@@ -201,7 +206,7 @@ def MakeDesign(propellant: Propellant):
 	imp_blade_design.PlotBladeLines()#.show()
 
 	# ---------------- IMPELLER CAD ------------------------
-	imp_cad = ImpellerCAD.ImpellerCAD(imp_blade_design, flip_z=True, flip_theta=True)
+	imp_cad = ImpellerCAD.ImpellerCAD(imp_blade_design, flip_z=True, flip_theta=True if propellant == Propellant.LOX else False)
 	imp_cad.Show()
 
 	# ---------------- PUMP CAD (INDUCER + IMPELLER) -------
@@ -232,5 +237,5 @@ def MakeDesign(propellant: Propellant):
 	return pump
 
 if __name__ == "__main__":
-	MakeDesign(Propellant.LOX)
+	#MakeDesign(Propellant.LOX)
 	MakeDesign(Propellant.IPA)
