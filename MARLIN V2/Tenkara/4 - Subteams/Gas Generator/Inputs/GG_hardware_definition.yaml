@@ -2,42 +2,34 @@
 # Last Updated: May 25thSept 28th
 # By: Miles Cohen
 
-# Injector Hardware Definition
-LOx_Cda: 0.00000190        # (m^2) Assumed Cd of 0.65 w/ #68 drill bit
-                              # Last updated: Sept 24th, 2026 by Miles Cohen
+# Injector Parameters
+LOx_Cda: 0.00000128   # (m^2) Measured Cd of 0.44 w/ #68 drill bit
+                      # Last updated: Dec 1st, 2026 by Arvin Peng
 
-IPA_Cda: 0.00000435        # (m^2) Assumed Cd of 0.65 w/ 3/64 drill   
-                              # Last updated: Nov 5th, 2026 by Miles Cohen
+IPA_Cda: 0.00000323   # (m^2) Measured Cd of 0.48 w/ 3/64 drill bit
+                      # Last updated: Dec 1st, 2026 by Arvin Peng
 
-Film_Cda: 0.00001028        # (m^2) Assumed Cd of 0.65
-                              # Last updated: Oct 28th, 2026 by Arvin Peng
-
-Insert_Cda:            # (m^2) Assumed Cd = 0.65
-  "0%":  0
-  "5%":  0.000000319
-  "10%": 0.000000711
-  "15%": 0.00000115
-  "20%": 0.00000162
-  "25%": 0.00000204
-  "30%": 0.00000270
-  "35%": 0.00000345
-  "40%": 0.00000459
-                        # Last updated: Oct 28th, 2026 by Arvin Peng
+# Film Cooling Parameters
+Film_Cda: 
+  '0%':   0.0000000273  # (m^2) Measured leakage CdA
+  '5%':   0.000000381   # (m^2) Measured Cd of 0.78
+  '10%':  0.000000834   # (m^2) Measured Cd of 0.75
+  '15%':  0.00000120    # (m^2) Assumed Cd of 0.71
+  '20%':  0.00000166    # (m^2) Measured Cd of 0.68
+  '25%':  0.00000194    # (m^2) Assumed Cd of 0.65
+  '30%':  0.00000242    # (m^2) Measured Cd of 0.60
+  '35%':  0.00000304    # (m^2) Assumed Cd of 0.55
+  '40%':  0.00000391    # (m^2) Assumed Cd of 0.48
+                        # Last updated: Dec 1st, 2026 by Arvin Peng
 
 # Venturi Parameters
-LOx_venturi_throat_diam: 0.001  # (m^2) Venturi throat diameter
+LOx_venturi_throat_diam: 0.001  # (m) Venturi throat diameter
+LOx_venturi_throat_area: 0.0001 # (m^2) Venturi throat area
                                 # Last updated: Nov 15th, 2026 by Arvin Peng
 
-LOx_venturi_throat_area: 0.0001 # (m^2)Venturi throat area
-                                # Last updated: Nov 15th, 2026 by Arvin Peng
-
-IPA_venturi_throat_diam: 0.001  # Venturi throat diameter
-                                # Last updated: Nov 15th, 2026 by Arvin Peng
-
-IPA_venturi_throat_area: 0.0001 # Venturi throat area
-                                # Last updated: Nov 15th, 2026 by Arvin Peng
-
-IPA_venturi_inlet_area: 0.0001  # Venturi inlet area
+IPA_venturi_throat_diam: 0.001  # (m) Venturi throat diameter
+IPA_venturi_throat_area: 0.0001 # (m^2) Venturi throat area
+IPA_venturi_inlet_area: 0.0001  # (m^2) Venturi inlet area
                                 # Last updated: Nov 15th, 2026 by Arvin Peng
 
 # Stator Hardware Definition
@@ -48,18 +40,18 @@ Stator_area: 0.000098 # (m^2) Assumed to be the same as the injector area #ORIGI
 Stator_eff_combustion_volume: 0   # (m^3) This is the volume of the HGM that is effectivly used for combustion.
                                   # Last updated: May 25th, 2026 by Miles Cohen
 
-Cstar_eff: 0.7                # Last updated October 9th by Miles Cohen
+Cstar_eff: 0.7  # Estimated C* efficiency
+                # Last updated October 9th, 2026 by Miles Cohen
 
 # Combustion Chamber Hardware Definition
-combustion_chamber_volume: 0.0001393   # (m^3) This is the total volume of the combustion chamber.
-                               # Last updated: Sept 28th, 2026 by Miles Cohen
+Chamber_combustion_volume: 0.0001393  # (m^3) Total volume of the combustion chamber.
+                                      # Last updated: Sept 28th, 2026 by Miles Cohen
 
 # Propellant Definitions
 GG_fuel_type: "Isopropanol"
 IPA_rho: 785                     # kg/m^3
 cp_IPA_l: 0.1933                 # kJ/mol K
 h_vap_IPA: 45                    # kJ/mol 
-Hvap: 45                         # kJ/mol K
 cp_fuel_g_m: 0.0001331           # linear model for cp of gassous ipa
 cp_fuel_g_b: 0.06588             # Cp(K) is in kJ/mol K
 
@@ -67,11 +59,11 @@ GG_ox_type: "LO2"
 LOx_rho: 1141                    # kg/m^3
 
 # Torch Hardware Definitions
-CH4_Cda: 0.000000438            # (m^2) Assumed Cd of 0.9 
-                               # Last updated: Nov 2nd, 2026 by Arvin Peng
+H2_Cda: 0.000000962     # Measured Cd of 0.70
+                                        # Last updated: Dec 6th, 2026 by Arvin Peng
 
-GOx_Cda: 0.000000438           # (m^2) Assumed Cd of 0.9
-                               # Last updated: Nov 2nd, 2026 by Arvin Peng
+GOx_Cda: 0.000000345    # Measured Cd of 0.71
+                                    # Last updated: Dec 6th, 2026 by Arvin Peng
 
 torch_cstar_eff: 0.9           # (dimensionless) Assumed to be 1.0
                                # Last updated: May 25th, 2026 by Miles Cohen
@@ -82,14 +74,13 @@ torch_combustion_volume: 0     # (m^3) This is the volume of the torch that is u
 torch_throat_area: 0.000007917 # (m^2) This is the area of the torch throat.
                                # Last updated: Sept 28th, 2026 by Miles Cohen
 
-torch_eff_throat_area: 0.000007917       # (m^2) This is the effective area of the torch throat, accounting for any losses.
-                                        
+torch_eff_throat_area: 0.000007917       # (m^2) This is the effective area of the torch throat, accounting for any losses.   
                                # Efficiency is assumed to be 1.0
                                # Last updated: Sept 28th, 2026 by Miles Cohen
 
-torch_fuel_type: "CH4"         # NASA CEA input for torch propellant
-CH4_gamma: 1.304               # (dimensionless) Methane specific heat ratio
-CH4_R: 518.28                  # (J/(kg K)) Methane specific gas constant (R/M)
+torch_fuel_type: "H2"         # NASA CEA input for torch propellant
+H2_gamma: 1.405               # (dimensionless) Methane specific heat ratio
+H2_R: 4124.2                  # (J/(kg K)) Methane specific gas constant (R/M)
 
 torch_ox_type: "O2"            # NASA CEA input for torch oxidizer
 GOx_gamma: 1.395               # Gaseous oxygen specific heat ratio       

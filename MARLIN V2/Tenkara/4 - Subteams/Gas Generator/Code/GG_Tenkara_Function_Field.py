@@ -2,7 +2,7 @@ import numpy as np
 from pint import Quantity as Q_
 from pathlib import Path
 from scipy.interpolate import RegularGridInterpolator
-from GG_Tenkara_Function_single import solve_GasGen_state
+from GG_Tenkara_Function_Single import solve_GasGen_state
 
 # Global field parameters
 P_MIN = Q_(100.0, 'psi')

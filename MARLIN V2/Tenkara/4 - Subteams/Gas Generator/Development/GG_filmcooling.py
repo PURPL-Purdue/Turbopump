@@ -40,10 +40,7 @@ IPA_MM = 60.1                    # g/mol
 
 # Film cooling insert label
 insert_id = '5%'
-if insert_id != '0%': 
-    film_total_cda = (1.0 / config['Film_Cda'] **2 + 1.0 / config['Insert_Cda'][insert_id] **2 ) ** -0.5 # m^2
-else:
-    film_total_cda = 0.00000000001 # m^2
+film_total_cda = config['Film_Cda'][insert_id]
 
 def mdot(cda, pup, Pc, rho):
     #print(f'cda: {cda} pup: {pup} Pc: {Pc} rho: {rho}')
@@ -156,10 +153,7 @@ def main():
     IPA_feed_pressure = 3430000     #pa
     # Film cooling insert label
     insert_id = '5%'
-    if insert_id != '0%': 
-        film_total_cda = (1.0 / config['Film_Cda'] **2 + 1.0 / config['Insert_Cda'][insert_id] **2 ) ** -0.5 # m^2
-    else:
-        film_total_cda = 0.00000000001 # m^2
+    film_total_cda = config['Film_Cda'][insert_id]
     # IPA inlet temp
     IPA_temp = 298                   # K
     #IPA_H_mol = 318.2                # Enthalpy at 298K kJ/mol
@@ -242,10 +236,7 @@ def main():
 
 def film_core_mixed_temp(LOx_feed_pressure: float, IPA_feed_pressure: float, insert_id: str):
     # Film cooling insert label
-    if insert_id != '0%': 
-        film_total_cda = (1.0 / config['Film_Cda'] **2 + 1.0 / config['Insert_Cda'][insert_id] **2 ) ** -0.5 # m^2
-    else:
-        film_total_cda = 0.00000000001 # m^2
+    film_total_cda = config['Film_Cda'][insert_id]
 
     # Chamber Pressure
     Pc_guess = 2400000              #pa

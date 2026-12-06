@@ -4,7 +4,7 @@ Injector Test Matrix Calculator
 
 Inputs : Total mdot, core OF, insert label, Torch chamber pressure, Torch OF
 Outputs: LOX and IPA feed pressures, chamber pressure, overall OF, film cooling %, 
-            torch GOx and CH4 feed pressures, torch mass flow, and diagnostics
+            torch GOx and H2 feed pressures, torch mass flow, and diagnostics
 
 Usage : python TRBP_GasGenV2_TestMatrixCalculator.py
 --input TestMatrix_Inputs.csv --output TestMatrix_Outputs.csv
@@ -102,21 +102,20 @@ def solve_torch(P_c_torch: Q_, of_torch: Q_) -> dict:
     cstar = get_torch_cstar(of_torch, P_c_torch)
     mdot_torch = (P_c_torch.to('Pa') * GG.torch_eff_throat_area / cstar).to('kg/s')
     mdot_gox = mdot_torch * (of_torch/(1 + of_torch))
-    mdot_ch4 = mdot_torch * 1/(1 + of_torch)
-
+    mdot_h2 = mdot_torch * 1/(1 + of_torch)
     T_up = Q_(278.0, 'K')   # Kelvin
 
-    CH4_term = (2 / (1 + GG.CH4_gamma)) ** ((GG.CH4_gamma + 1) / (GG.CH4_gamma - 1))
+    H2_term = (2 / (1 + GG.H2_gamma)) ** ((GG.H2_gamma + 1) / (GG.H2_gamma - 1))
     GOx_term = (2 / (1 + GG.GOx_gamma)) ** ((GG.GOx_gamma + 1) / (GG.GOx_gamma - 1))
     
-    P_CH4 = ( (mdot_ch4 / GG.CH4_Cda) ** 2 / GG.CH4_gamma * (GG.CH4_R * T_up) / CH4_term ) ** 0.5
+    P_H2 = ( (mdot_h2 / GG.H2_Cda) ** 2 / GG.H2_gamma * (GG.H2_R * T_up) / H2_term ) ** 0.5
     P_GOx = ( (mdot_gox / GG.GOx_Cda) ** 2 / GG.GOx_gamma * (GG.GOx_R * T_up) / GOx_term ) ** 0.5
 
     outputs = {
         "mdot_torch": mdot_torch,
         "mdot_gox": mdot_gox,
-        "mdot_ch4": mdot_ch4,
-        "P_CH4": P_CH4,
+        "mdot_h2": mdot_h2,
+        "P_H2": P_H2,
         "P_GOx": P_GOx,
     }
     return outputs
@@ -141,7 +140,8 @@ def solve_GG(mdot_total: Q_, of_core: Q_, insert_id: str) -> dict:
     p_ox = add_venturi_dp(p_ox)
     p_fuel = add_venturi_dp(p_fuel)
 
-    temp = Q_(film_core_mixed_temp(p_ox.to('Pa').m, p_fuel.to('Pa').m, insert_id), 'K')
+    temp = Q_(0, 'K')
+    # temp = Q_(film_core_mixed_temp(p_ox.to('Pa').m, p_fuel.to('Pa').m, insert_id), 'K')
 
     res = {
         **flows,
@@ -173,19 +173,19 @@ def solve_GG(mdot_total: Q_, of_core: Q_, insert_id: str) -> dict:
 IN_COLS = ["mdot_total_kg_s", "OF_core", "insert_id", "P_N2_purge_psi", "P_c_torch_psi", "OF_torch"]
 
 # OUT_COLS = [
-#     "P_IPA_psi", "P_LOx_psi", "P_N2_purge_psi", "P_CH4_psi", "P_GOx_psi",
+#     "P_IPA_psi", "P_LOx_psi", "P_N2_purge_psi", "P_H2_psi", "P_GOx_psi",
 #     "P_c_psi", "temp_K", "OF_core", "OF_overall", "mdot_total_kg_s", 
 #     "mdot_torch_kg_s", "P_c_torch_psi", "OF_torch",
 #     "insert_id", "cooling_pct",
 #     "mdot_IPA_kg_s", "mdot_LOx_kg_s", "mdot_film_kg_s",
-#     "mdot_CH4_kg_s", "mdot_GOx_kg_s",
+#     "mdot_H2_kg_s", "mdot_GOx_kg_s",
 #     "stiff_fuel", "stiff_ox", "stiff_film", "cstar_m_s", "warnings"
 # ]
 
 OUT_COLS = [
-    "P_IPA_psi", "P_LOx_psi", "P_c_psi", "temp_K", "OF_core", "OF_overall", "mdot_total_kg_s", 
+    "P_IPA_psi", "P_LOx_psi", "P_c_psi", "OF_core", "OF_overall", "mdot_total_kg_s", 
     "insert_id", "cooling_pct",
-    "stiff_fuel", "stiff_ox", "stiff_film", "cstar_m_s", "warnings"
+    "stiff_fuel", "stiff_ox", "stiff_film", "warnings"
 ]
 
 def resolve_script_path(raw_path: str, script_dir: Path) -> str:
@@ -227,11 +227,11 @@ def to_row(mdot: Q_, of_core: Q_, insert_id: str, P_purge: Q_, P_c_torch: Q_, of
         "stiff_ox": r_GG["stiff_ox"],
         "stiff_film": r_GG["stiff_film"],
         "P_c_torch_psi": P_c_torch.to('psi').m,
-        "P_CH4_psi": r_torch["P_CH4"].to('psi').m,
+        "P_H2_psi": r_torch["P_H2"].to('psi').m,
         "P_GOx_psi": r_torch["P_GOx"].to('psi').m,
         "mdot_torch_kg_s": r_torch["mdot_torch"].to('kg/s').m,
         "OF_torch": of_torch.to('dimensionless').m,
-        "mdot_CH4_kg_s": r_torch["mdot_ch4"].to('kg/s').m,
+        "mdot_H2_kg_s": r_torch["mdot_h2"].to('kg/s').m,
         "mdot_GOx_kg_s": r_torch["mdot_gox"].to('kg/s').m,
         "warnings": r_GG["warnings"],
     }
@@ -262,7 +262,7 @@ def main():
             rows.append(row)
 
     with open(args.output, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=OUT_COLS)
+        w = csv.DictWriter(f, fieldnames=OUT_COLS, extrasaction='ignore')
         w.writeheader()
         w.writerows(rows)
 
