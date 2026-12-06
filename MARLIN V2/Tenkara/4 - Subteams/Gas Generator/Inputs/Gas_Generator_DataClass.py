@@ -17,12 +17,12 @@ class hardware:
         '0%':  Q_(0.0000000273, 'm^2'), # Measured leakage CdA
         '10%': Q_(0.000000381, 'm^2'),  # Measured Cd of 0.78
         '15%': Q_(0.000000834, 'm^2'),  # Measured Cd of 0.75
-        '20%': Q_(0.00000120, 'm^2'),   # Assumed Cd of 0.71
+        '20%': Q_(0.00000120, 'm^2'),   # Assumed Cd of 0.68
         '25%': Q_(0.00000166, 'm^2'),   # Measured Cd of 0.68
-        '30%': Q_(0.00000194, 'm^2'),   # Assumed Cd of 0.65
+        '30%': Q_(0.00000194, 'm^2'),   # Assumed Cd of 0.62
         '35%': Q_(0.00000242, 'm^2'),   # Measured Cd of 0.60
-        '40%': Q_(0.00000304, 'm^2'),   # Assumed Cd of 0.55
-        '45%': Q_(0.00000391, 'm^2')    # Assumed Cd of 0.48
+        '40%': Q_(0.00000304, 'm^2'),   # Assumed Cd of 0.57
+        '45%': Q_(0.00000391, 'm^2')    # Assumed Cd of 0.55
     }                                   # Last updated: Dec 1st, 2026 by Arvin Peng
 
     # Venturi Parameters
@@ -37,7 +37,7 @@ class hardware:
                                                     # Last updated: Nov 15th, 2026 by Arvin Peng
 
     # Stator Parameters
-    Stator_Area = Q_(110, 'mm^2')   # Assumed to be the same as the throat area
+    Stator_Area = Q_(98, 'mm^2')   # Assumed to be the same as the throat area
                                     # Last updated: Sept 27th, 2026 by Miles Cohen
 
     Stator_eff_combustion_volume = Q_(0, 'm^3') # Volume of the HGM that is effectivly used for combustion.
