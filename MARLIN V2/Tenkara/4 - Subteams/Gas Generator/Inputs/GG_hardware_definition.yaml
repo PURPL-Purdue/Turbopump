@@ -12,14 +12,14 @@ IPA_Cda: 0.00000323   # (m^2) Measured Cd of 0.48 w/ 3/64 drill bit
 # Film Cooling Parameters
 Film_Cda: 
   '0%':   0.0000000273  # (m^2) Measured leakage CdA
-  '5%':   0.000000381   # (m^2) Measured Cd of 0.78
-  '10%':  0.000000834   # (m^2) Measured Cd of 0.75
-  '15%':  0.00000120    # (m^2) Assumed Cd of 0.71
-  '20%':  0.00000166    # (m^2) Measured Cd of 0.68
-  '25%':  0.00000194    # (m^2) Assumed Cd of 0.65
-  '30%':  0.00000242    # (m^2) Measured Cd of 0.60
-  '35%':  0.00000304    # (m^2) Assumed Cd of 0.55
-  '40%':  0.00000391    # (m^2) Assumed Cd of 0.48
+  '10%':   0.000000381   # (m^2) Measured Cd of 0.78
+  '15%':  0.000000834   # (m^2) Measured Cd of 0.75
+  '20%':  0.00000120    # (m^2) Assumed Cd of 0.71
+  '25%':  0.00000166    # (m^2) Measured Cd of 0.68
+  '30%':  0.00000194    # (m^2) Assumed Cd of 0.65
+  '35%':  0.00000242    # (m^2) Measured Cd of 0.60
+  '40%':  0.00000304    # (m^2) Assumed Cd of 0.55
+  '45%':  0.00000391    # (m^2) Assumed Cd of 0.48
                         # Last updated: Dec 1st, 2026 by Arvin Peng
 
 # Venturi Parameters

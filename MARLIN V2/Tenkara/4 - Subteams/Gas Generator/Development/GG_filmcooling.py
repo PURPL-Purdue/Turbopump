@@ -39,7 +39,7 @@ IPA_MM = 60.1                    # g/mol
 #IPA_H = 1000 * IPA_H_mol / IPA_MM# kJ/kg
 
 # Film cooling insert label
-insert_id = '5%'
+insert_id = '10%'
 film_total_cda = config['Film_Cda'][insert_id]
 
 def mdot(cda, pup, Pc, rho):
@@ -152,7 +152,7 @@ def main():
     LOx_feed_pressure = 3430000     #pa
     IPA_feed_pressure = 3430000     #pa
     # Film cooling insert label
-    insert_id = '5%'
+    insert_id = '10%'
     film_total_cda = config['Film_Cda'][insert_id]
     # IPA inlet temp
     IPA_temp = 298                   # K
@@ -190,37 +190,34 @@ def main():
     # Begin Simulation
     #####################################
     # subcooled liquid heating of the IPA
-    if insert_id != '0%':
-        T_dif = IPA_satTemp(Pc_in) - film[2]
-        ##print(f'Temperature difference: {T_dif:.3f} K')
-        E_dif = T_dif * film[3] * film[0]
-        #print(f'Energy difference: {E_dif:.3f} kJ')
-        film = Heat_addition(film, E_dif)
-        combustion_gas = Heat_addition(combustion_gas, -E_dif)
-        film_temp.append(film[2])
-        gas_temp.append(combustion_gas[2])
-        # vaporization of the IPA
-        E_vap = film[0] * (1000 * config['h_vap_IPA'] / IPA_MM)
-        film[1] = film[1] + E_vap
-        combustion_gas = Heat_addition(combustion_gas, -E_vap)
+    T_dif = IPA_satTemp(Pc_in) - film[2]
+    ##print(f'Temperature difference: {T_dif:.3f} K')
+    E_dif = T_dif * film[3] * film[0]
+    #print(f'Energy difference: {E_dif:.3f} kJ')
+    film = Heat_addition(film, E_dif)
+    combustion_gas = Heat_addition(combustion_gas, -E_dif)
+    film_temp.append(film[2])
+    gas_temp.append(combustion_gas[2])
+    # vaporization of the IPA
+    E_vap = film[0] * (1000 * config['h_vap_IPA'] / IPA_MM)
+    film[1] = film[1] + E_vap
+    combustion_gas = Heat_addition(combustion_gas, -E_vap)
+    film_temp.append(film[2])
+    gas_temp.append(combustion_gas[2])
+    film[3] = IPA_Cp_gas(film[2])
+    step_num = 0
+    while abs(film[2] - combustion_gas[2]) > 1 and step_num < 2000:
+        E_trans = 0.5 * step_size * (combustion_gas[2] - film[2])
+        #print(f'E_trans {E_trans:.3f}')
+        film = Heat_addition(film, E_trans)
+        combustion_gas = Heat_addition(combustion_gas, -E_trans)
         film_temp.append(film[2])
         gas_temp.append(combustion_gas[2])
         film[3] = IPA_Cp_gas(film[2])
-        step_num = 0
-        while abs(film[2] - combustion_gas[2]) > 1 and step_num < 2000:
-            E_trans = 0.5 * step_size * (combustion_gas[2] - film[2])
-            #print(f'E_trans {E_trans:.3f}')
-            film = Heat_addition(film, E_trans)
-            combustion_gas = Heat_addition(combustion_gas, -E_trans)
-            film_temp.append(film[2])
-            gas_temp.append(combustion_gas[2])
-            film[3] = IPA_Cp_gas(film[2])
-            step_num += 1
-    #print('flag 7')
-        OutPut_gas = [film[0] + combustion_gas[0], film[1] + combustion_gas[1], film[2],
-                (film[0]*film[3]+combustion_gas[0]*combustion_gas[3])/(film[0]+combustion_gas[0])]
-    else:
-        OutPut_gas = combustion_gas
+        step_num += 1
+#print('flag 7')
+    OutPut_gas = [film[0] + combustion_gas[0], film[1] + combustion_gas[1], film[2],
+            (film[0]*film[3]+combustion_gas[0]*combustion_gas[3])/(film[0]+combustion_gas[0])]
 
     plt.plot(film_temp)
     plt.plot(gas_temp)
@@ -262,34 +259,30 @@ def film_core_mixed_temp(LOx_feed_pressure: float, IPA_feed_pressure: float, ins
     # Begin Simulation
     #####################################
     # subcooled liquid heating of the IPA
-    if insert_id != '0%':
-        T_dif = IPA_satTemp(Pc_in) - film[2]
-        ##print(f'Temperature difference: {T_dif:.3f} K')
-        E_dif = T_dif * film[3] * film[0]
-        #print(f'Energy difference: {E_dif:.3f} kJ')
-        film = Heat_addition(film, E_dif)
-        combustion_gas = Heat_addition(combustion_gas, -E_dif)
-       
-        # vaporization of the IPA
-        E_vap = film[0] * (1000 * config['h_vap_IPA'] / IPA_MM)
-        film[1] = film[1] + E_vap
-        combustion_gas = Heat_addition(combustion_gas, -E_vap)
+    T_dif = IPA_satTemp(Pc_in) - film[2]
+    ##print(f'Temperature difference: {T_dif:.3f} K')
+    E_dif = T_dif * film[3] * film[0]
+    #print(f'Energy difference: {E_dif:.3f} kJ')
+    film = Heat_addition(film, E_dif)
+    combustion_gas = Heat_addition(combustion_gas, -E_dif)
+    
+    # vaporization of the IPA
+    E_vap = film[0] * (1000 * config['h_vap_IPA'] / IPA_MM)
+    film[1] = film[1] + E_vap
+    combustion_gas = Heat_addition(combustion_gas, -E_vap)
+    
+    film[3] = IPA_Cp_gas(film[2])
+    step_num = 0
+    while abs(film[2] - combustion_gas[2]) > 1 and step_num < 2000:
+        E_trans = 0.5 * step_size * (combustion_gas[2] - film[2])
+        #print(f'E_trans {E_trans:.3f}')
+        film = Heat_addition(film, E_trans)
+        combustion_gas = Heat_addition(combustion_gas, -E_trans)
         
         film[3] = IPA_Cp_gas(film[2])
-        step_num = 0
-        while abs(film[2] - combustion_gas[2]) > 1 and step_num < 2000:
-            E_trans = 0.5 * step_size * (combustion_gas[2] - film[2])
-            #print(f'E_trans {E_trans:.3f}')
-            film = Heat_addition(film, E_trans)
-            combustion_gas = Heat_addition(combustion_gas, -E_trans)
-            
-            film[3] = IPA_Cp_gas(film[2])
-            step_num += 1
-    #print('flag 7')
-        OutPut_gas = [film[0] + combustion_gas[0], film[1] + combustion_gas[1], film[2],
-                (film[0]*film[3]+combustion_gas[0]*combustion_gas[3])/(film[0]+combustion_gas[0])]
-    else:
-        OutPut_gas = combustion_gas
+        step_num += 1
+    OutPut_gas = [film[0] + combustion_gas[0], film[1] + combustion_gas[1], film[2],
+            (film[0]*film[3]+combustion_gas[0]*combustion_gas[3])/(film[0]+combustion_gas[0])]
 
     return OutPut_gas[2]
         

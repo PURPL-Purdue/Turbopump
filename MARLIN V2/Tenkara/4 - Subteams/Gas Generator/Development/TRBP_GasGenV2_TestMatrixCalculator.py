@@ -140,8 +140,8 @@ def solve_GG(mdot_total: Q_, of_core: Q_, insert_id: str) -> dict:
     p_ox = add_venturi_dp(p_ox)
     p_fuel = add_venturi_dp(p_fuel)
 
-    temp = Q_(0, 'K')
-    # temp = Q_(film_core_mixed_temp(p_ox.to('Pa').m, p_fuel.to('Pa').m, insert_id), 'K')
+    # temp = Q_(0, 'K')
+    temp = Q_(film_core_mixed_temp(p_ox.to('Pa').m, p_fuel.to('Pa').m, insert_id), 'K')
 
     res = {
         **flows,
@@ -172,21 +172,21 @@ def solve_GG(mdot_total: Q_, of_core: Q_, insert_id: str) -> dict:
 
 IN_COLS = ["mdot_total_kg_s", "OF_core", "insert_id", "P_N2_purge_psi", "P_c_torch_psi", "OF_torch"]
 
-# OUT_COLS = [
-#     "P_IPA_psi", "P_LOx_psi", "P_N2_purge_psi", "P_H2_psi", "P_GOx_psi",
-#     "P_c_psi", "temp_K", "OF_core", "OF_overall", "mdot_total_kg_s", 
-#     "mdot_torch_kg_s", "P_c_torch_psi", "OF_torch",
-#     "insert_id", "cooling_pct",
-#     "mdot_IPA_kg_s", "mdot_LOx_kg_s", "mdot_film_kg_s",
-#     "mdot_H2_kg_s", "mdot_GOx_kg_s",
-#     "stiff_fuel", "stiff_ox", "stiff_film", "cstar_m_s", "warnings"
-# ]
-
 OUT_COLS = [
-    "P_IPA_psi", "P_LOx_psi", "P_c_psi", "OF_core", "OF_overall", "mdot_total_kg_s", 
+    "P_IPA_psi", "P_LOx_psi", "P_N2_purge_psi", "P_H2_psi", "P_GOx_psi",
+    "P_c_psi", "temp_K", "OF_core", "OF_overall", "mdot_total_kg_s", 
+    "mdot_torch_kg_s", "P_c_torch_psi", "OF_torch",
     "insert_id", "cooling_pct",
-    "stiff_fuel", "stiff_ox", "stiff_film", "warnings"
+    "mdot_IPA_kg_s", "mdot_LOx_kg_s", "mdot_film_kg_s",
+    "mdot_H2_kg_s", "mdot_GOx_kg_s",
+    "stiff_fuel", "stiff_ox", "stiff_film", "cstar_m_s", "warnings"
 ]
+
+# OUT_COLS = [
+#     "P_IPA_psi", "P_LOx_psi", "P_c_psi", "OF_core", "OF_overall", "mdot_total_kg_s", 
+#     "insert_id", "cooling_pct",
+#     "stiff_fuel", "stiff_ox", "stiff_film", "warnings"
+# ]
 
 def resolve_script_path(raw_path: str, script_dir: Path) -> str:
     path = Path(raw_path)
