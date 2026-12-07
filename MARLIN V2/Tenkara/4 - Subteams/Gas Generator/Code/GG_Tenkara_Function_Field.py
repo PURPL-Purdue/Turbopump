@@ -141,14 +141,14 @@ def main():
     # # Generate field for all inserts
     # for insert in VALID_INSERTS:
     #     print(f"Generating field for insert: {insert}")
-    #     out = get_GasGen_state(Q_(557, 'psi'), Q_(577, 'psi'), insert)
+    #     out = get_GasGen_state(Q_(525, 'psi'), Q_(525, 'psi'), insert)
     #     print(f"Total Mdot: {out["Mdot"].to('lb/s'):.4f~P}")
     #     print(f"Chamber Pressure: {out["Pc"].to('psi'):.4f~P}")
     #     print(f"OF Ratio: {out["OF"]:.4f~P}")
 
     # Test Case
-    P_ox = Q_(500, 'psi')
-    P_fu = Q_(500, 'psi')
+    P_fu = Q_(584, 'psi')
+    P_ox = Q_(606, 'psi')
     insert_id = '15%'
 
     out = get_GasGen_state(P_ox, P_fu, insert_id)
