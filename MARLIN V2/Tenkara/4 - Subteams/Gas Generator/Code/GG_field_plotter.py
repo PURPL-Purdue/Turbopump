@@ -18,7 +18,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 # Which .npy to plot. Set the path here (absolute, or relative to this script)
-NPY_PATH = "GasGen_Field_10pct.npy"
+NPY_PATH = "GasGen_Field_20pct.npy"
 
 # Must match the field generator (the .npy file does not store its pressure axis)
 P_MIN = 100.0    # psi
@@ -26,9 +26,9 @@ P_MAX = 1000.0   # psi
 
 # O/F line spacing: OF_STEP_LOW up to OF_BREAK, then OF_STEP_HIGH above it
 OF_STEP_LOW = 0.2
-OF_STEP_HIGH = 0.4
-OF_BREAK = 1.0
-OF_TRIM_PERCENTILES = (0, 99)   # O/F lines span only this percentile band of the O/F data
+OF_STEP_HIGH = 0.6
+OF_BREAK = 0.8
+OF_TRIM_PERCENTILES = (0, 98)   # O/F lines span only this percentile band of the O/F data
 
 # Stiffness lines and mask
 STIFF_STEP = 0.1             # spacing between stiffness lines
@@ -67,7 +67,7 @@ def plot_mdot_with_of(fig, ax, X, Y, mdot, of):
     good = ~np.isnan(mdot)
     if good.sum() < 4 or np.ptp(mdot[good]) == 0:
         no_data(ax)
-        style(ax, "Total mdot (lb/s) with O/F lines")
+        style(ax, "Mass Flow Rate w/ OF Ratio")
         return
 
     cf = ax.contourf(X, Y, np.ma.masked_invalid(mdot), levels=12, cmap="viridis")
@@ -84,9 +84,9 @@ def plot_mdot_with_of(fig, ax, X, Y, mdot, of):
             ocs = ax.contour(X, Y, np.ma.masked_invalid(of), levels=levels,
                              colors="k", linestyles="--", linewidths=0.9)
             ax.clabel(ocs, fontsize=7, fmt="%.1f")
-            ax.legend(handles=[Line2D([], [], color="k", ls="--", lw=1.0, label="O/F")],
+            ax.legend(handles=[Line2D([], [], color="k", ls="--", lw=1.0, label="OF")],
                       loc="upper left", fontsize=8)
-    style(ax, "Total mdot (lb/s) with O/F lines")
+    style(ax, "Mass Flow Rate w/ OF Ratio")
 
 def min_stiffness(X, Y, pc):
     """Minimum stiffness: the lower feed pressure against the shared chamber pressure,
@@ -100,7 +100,7 @@ def plot_pc_with_stiffness(fig, ax, X, Y, pc):
     good = ~np.isnan(pc)
     if good.sum() < 4 or np.ptp(pc[good]) == 0:
         no_data(ax)
-        style(ax, "Chamber pressure (psi) with min stiffness")
+        style(ax, "Chamber Pressure w/ Stiffness")
         return
 
     cf = ax.contourf(X, Y, np.ma.masked_invalid(pc), levels=12, cmap="viridis")
@@ -121,7 +121,7 @@ def plot_pc_with_stiffness(fig, ax, X, Y, pc):
         # the threshold level is labeled on its own red line below
         ax.clabel(scs, levels=[lv for lv in levels if not np.isclose(lv, STIFF_THRESHOLD)],
                   fontsize=7, fmt="%.1f")
-        handles.append(Line2D([], [], color="k", ls="--", lw=0.9, label="Min stiffness"))
+        handles.append(Line2D([], [], color="k", ls="--", lw=0.9, label="Minimum Stiffness"))
 
     # Threshold line (solid red) on top of the dashed lines
     if s_lo < STIFF_THRESHOLD < s_hi:
@@ -140,7 +140,7 @@ def plot_pc_with_stiffness(fig, ax, X, Y, pc):
 
     if handles:
         ax.legend(handles=handles, loc="upper left", fontsize=8)
-    style(ax, "Chamber pressure (psi) with min stiffness")
+    style(ax, "Chamber Pressure w/ Stiffness")
 
 def add_hover(fig, axes, p_ox, p_fu, mdot, pc, of, stiff):
     """Hover tooltip: over either plot, show the full state at the grid point nearest the cursor.

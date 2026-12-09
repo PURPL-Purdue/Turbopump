@@ -9,7 +9,7 @@ P_MIN = Q_(100.0, 'psi')
 P_MAX = Q_(1000.0, 'psi')
 NUM_POINTS = 91
 P_AXIS = np.linspace(P_MIN, P_MAX, NUM_POINTS)
-VALID_INSERTS = ["0%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%"]
+VALID_INSERTS = ["0", "7", "15", "20", "25", "30", "33", "40", "45"]
 
 field_cache = {}
 
@@ -149,7 +149,7 @@ def main():
     # Test Case
     P_fu = Q_(584, 'psi')
     P_ox = Q_(606, 'psi')
-    insert_id = '15%'
+    insert_id = '15'
 
     out = get_GasGen_state(P_ox, P_fu, insert_id)
     print(f"Total Mdot: {out["Mdot"].to('kg/s'):.4f~P}")

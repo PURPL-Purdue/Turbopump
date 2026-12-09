@@ -14,15 +14,15 @@ class hardware:
 
     # Film Cooling Parameters
     Film_Cda = {
-        '0%':  Q_(0.0000000273, 'm^2'), # Measured leakage CdA
-        '10%': Q_(0.000000381, 'm^2'),  # Measured Cd of 0.78
-        '15%': Q_(0.000000834, 'm^2'),  # Measured Cd of 0.75
-        '20%': Q_(0.00000120, 'm^2'),   # Assumed Cd of 0.68
-        '25%': Q_(0.00000166, 'm^2'),   # Measured Cd of 0.68
-        '30%': Q_(0.00000194, 'm^2'),   # Assumed Cd of 0.62
-        '35%': Q_(0.00000242, 'm^2'),   # Measured Cd of 0.60
-        '40%': Q_(0.00000304, 'm^2'),   # Assumed Cd of 0.57
-        '45%': Q_(0.00000391, 'm^2')    # Assumed Cd of 0.55
+        '0':  Q_(0.0000000273, 'm^2'), # Measured leakage CdA
+        '7': Q_(0.000000381, 'm^2'),  # Measured Cd of 0.78
+        '15': Q_(0.000000834, 'm^2'),  # Measured Cd of 0.75
+        '20': Q_(0.00000120, 'm^2'),   # Assumed Cd of 0.68
+        '25': Q_(0.00000166, 'm^2'),   # Measured Cd of 0.68
+        '30': Q_(0.00000194, 'm^2'),   # Assumed Cd of 0.62
+        '33': Q_(0.00000242, 'm^2'),   # Measured Cd of 0.60
+        '40': Q_(0.00000304, 'm^2'),   # Assumed Cd of 0.57
+        '45': Q_(0.00000391, 'm^2')    # Assumed Cd of 0.55
     }                                   # Last updated: Dec 1st, 2026 by Arvin Peng
 
     # Venturi Parameters

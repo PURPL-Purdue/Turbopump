@@ -39,7 +39,7 @@ IPA_MM = 60.1                    # g/mol
 #IPA_H = 1000 * IPA_H_mol / IPA_MM# kJ/kg
 
 # Film cooling insert label
-insert_id = '10%'
+insert_id = '15'
 film_total_cda = config['Film_Cda'][insert_id]
 
 def mdot(cda, pup, Pc, rho):
@@ -152,7 +152,7 @@ def main():
     LOx_feed_pressure = 3430000     #pa
     IPA_feed_pressure = 3430000     #pa
     # Film cooling insert label
-    insert_id = '10%'
+    insert_id = '15'
     film_total_cda = config['Film_Cda'][insert_id]
     # IPA inlet temp
     IPA_temp = 298                   # K

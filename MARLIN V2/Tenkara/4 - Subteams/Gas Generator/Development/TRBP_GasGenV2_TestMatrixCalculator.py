@@ -94,6 +94,10 @@ def add_venturi_dp(p: Q_) -> Q_:
     """Adds venturi pressure drop to all feed pressures"""
     return (p + VENTURI_DP)
 
+def calculate_purge(P_fu: Q_, P_ox: Q_, P_torch_fu: Q_, P_torch_ox: Q_) -> Q_:
+    """Calculate purge pressure based on feed pressures."""
+    return min(P_fu, P_ox, P_torch_fu, P_torch_ox) * 0.9
+
 # --------------------------------------------------------------------------
 # Solver functions
 # --------------------------------------------------------------------------
@@ -170,7 +174,7 @@ def solve_GG(mdot_total: Q_, of_core: Q_, insert_id: str) -> dict:
 # CSV I/O
 # --------------------------------------------------------------------------
 
-IN_COLS = ["mdot_total_kg_s", "OF_core", "insert_id", "P_N2_purge_psi", "P_c_torch_psi", "OF_torch"]
+IN_COLS = ["mdot_total_kg_s", "OF_core", "insert_id", "P_c_torch_psi", "OF_torch"]
 
 OUT_COLS = [
     "P_IPA_psi", "P_LOx_psi", "P_N2_purge_psi", "P_H2_psi", "P_GOx_psi",
@@ -203,7 +207,7 @@ def read_cases(path: str):
         for i, row in enumerate(reader, start=2):
             try:
                 yield (Q_(row["mdot_total_kg_s"], 'kg/s'), Q_(row["OF_core"], 'dimensionless'), row["insert_id"].strip(), 
-                       Q_(row["P_N2_purge_psi"], 'psi'), Q_(row["P_c_torch_psi"], 'psi'), Q_(row["OF_torch"], 'dimensionless'))
+                       Q_(row["P_c_torch_psi"], 'psi'), Q_(row["OF_torch"], 'dimensionless'))
             except ValueError:
                 sys.exit(f"Bad number in input CSV on line {i}: {row}")
 
@@ -243,18 +247,19 @@ def to_row(mdot: Q_, of_core: Q_, insert_id: str, P_purge: Q_, P_c_torch: Q_, of
 def main():
     script_dir = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--input", default="TestMatrix_Inputs_TEST.csv")
-    ap.add_argument("--output", default="TestMatrix_Outputs_TEST.csv")
+    ap.add_argument("--input", default="TestMatrix_Inputs.csv")
+    ap.add_argument("--output", default="TestMatrix_Outputs.csv")
     args = ap.parse_args()
 
     args.input = resolve_script_path(args.input, script_dir)
     args.output = resolve_script_path(args.output, script_dir)
 
     rows = []
-    for mdot, of_core, insert_id, P_purge, P_c_torch, of_torch in read_cases(args.input):
+    for mdot, of_core, insert_id, P_c_torch, of_torch in read_cases(args.input):
         try:
             r_GG = solve_GG(mdot, of_core, insert_id)
             r_torch = solve_torch(P_c_torch, of_torch)
+            P_purge = calculate_purge(r_GG["P_fuel"], r_GG["P_ox"], r_torch["P_H2"], r_torch["P_GOx"])
             rows.append(to_row(mdot, of_core, insert_id, P_purge, P_c_torch, of_torch, r_GG, r_torch))
         except Exception as e:   # keep going so one bad case doesn't kill the batch
             row = {c: None for c in OUT_COLS}
