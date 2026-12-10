@@ -2,14 +2,14 @@ import numpy as np
 from pint import Quantity as Q_
 from pathlib import Path
 from scipy.interpolate import RegularGridInterpolator
-from GG_Tenkara_Function_single import solve_GasGen_state
+from GG_Tenkara_Function_Single import solve_GasGen_state
 
 # Global field parameters
 P_MIN = Q_(100.0, 'psi')
 P_MAX = Q_(1000.0, 'psi')
 NUM_POINTS = 91
 P_AXIS = np.linspace(P_MIN, P_MAX, NUM_POINTS)
-VALID_INSERTS = ["0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%"]
+VALID_INSERTS = ["0", "7", "15", "20", "25", "30", "33", "40", "45"]
 
 field_cache = {}
 
@@ -141,15 +141,15 @@ def main():
     # # Generate field for all inserts
     # for insert in VALID_INSERTS:
     #     print(f"Generating field for insert: {insert}")
-    #     out = get_GasGen_state(Q_(557, 'psi'), Q_(577, 'psi'), insert)
+    #     out = get_GasGen_state(Q_(525, 'psi'), Q_(525, 'psi'), insert)
     #     print(f"Total Mdot: {out["Mdot"].to('lb/s'):.4f~P}")
     #     print(f"Chamber Pressure: {out["Pc"].to('psi'):.4f~P}")
     #     print(f"OF Ratio: {out["OF"]:.4f~P}")
 
     # Test Case
-    P_ox = Q_(500, 'psi')
-    P_fu = Q_(500, 'psi')
-    insert_id = '10%'
+    P_fu = Q_(584, 'psi')
+    P_ox = Q_(606, 'psi')
+    insert_id = '15'
 
     out = get_GasGen_state(P_ox, P_fu, insert_id)
     print(f"Total Mdot: {out["Mdot"].to('kg/s'):.4f~P}")

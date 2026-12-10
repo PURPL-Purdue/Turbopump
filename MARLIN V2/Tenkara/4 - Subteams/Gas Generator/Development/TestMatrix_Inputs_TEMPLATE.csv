@@ -1,2 +1,2 @@
-mdot_total_kg_s,OF_core,insert_id,P_N2_purge_psi,P_c_torch_psi,OF_torch,Notes,Notes,Notes
-0.317,0.5,10%,800,200,1.4,,,
+mdot_total_kg_s,OF_core,insert_id,P_c_torch_psi,OF_torch,Notes,Notes,Notes
+0.285,0.5,15,200,2.5,,,
