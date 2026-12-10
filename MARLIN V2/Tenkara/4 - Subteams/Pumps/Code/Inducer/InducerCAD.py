@@ -150,8 +150,10 @@ class InducerCAD:
 			camber_arclen = _Arclength(camber_points)
 
 			# resample at the sections: the leading edge round and wedge, the middle, and the trailing edge taper and round
-			length = camber_arclen[-1]
 			edge_radius = self._edge_radius
+			# end the blade edge_radius early: the trailing edge round reaches up to edge_radius past the camber end (r (sqrt(1 + sin^2 beta) - sin beta)
+			# with the axial offsets), which at the hub would stick out past the end of the hub surface at z = L
+			length = np.interp(camber_points[-1, 0] - edge_radius, camber_points[:, 0], camber_arclen)
 			LE_length = _WedgeLength(eq.blade_thick - edge_radius, self._le_wedge_angle, edge_radius)		# pressure side, from the round's centre line at t/2 - edge_radius to -t/2
 			TE_length = _WedgeLength(eq.blade_thick / 2, END_WEDGE_ANGLE, edge_radius)		# each side, from the camber to +-t/2
 			s_round = edge_radius * (1 - np.cos(np.linspace(0, np.pi / 2, num_wedge_sections)))		# even steps in angle around the round
