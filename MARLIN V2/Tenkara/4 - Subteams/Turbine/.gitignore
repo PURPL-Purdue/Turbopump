@@ -1,0 +1,14 @@
+# step files
+*.step
+*.stp
+
+# python cache files
+__pycache__/
+*.pyc
+
+# vscode
+.vscode/
+
+# envs
+.venv/
+.env/
