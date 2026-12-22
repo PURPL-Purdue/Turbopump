@@ -25,22 +25,22 @@ basic_impeller_geometry = {
 		Z_blade_2 = 8,					# integer number of blades
 		splitter=True,
 		Beta2B = Q_(35,'deg').to('rad'),# blade angle at exit, relative to tangent
-		d_1 = Q_(0.95, 'in'),				# impeller inlet tip diameter
+		d_1 = Q_(1.1, 'in'),				# impeller inlet tip diameter
 		d_2 = Q_(2.1, 'in'),			# impeller outlet diameter
 		b_2 = Q_(0.12, 'in'),			# impeller outlet height
 		blade_thick = Q_(1.5, 'mm'),		# blade thickness
-		d_hub=Q_(0.5, 'in'),			# hub diameter at inlet
+		d_hub=Q_(0.6, 'in'),			# hub diameter at inlet
 	),
 
 	Propellant.IPA: Impeller.InputGeometry(
 		Z_blade_2 = 8,					# integer number of blades
 		splitter=True,
 		Beta2B = Q_(50,'deg').to('rad'),# blade angle at exit, relative to tangent
-		d_1 = Q_(1.2, 'in'),			# impeller inlet tip diameter
+		d_1 = Q_(1.3, 'in'),			# impeller inlet tip diameter
 		d_2 = Q_(2.85, 'in'),			# impeller outlet diameter
 		b_2 = Q_(0.13, 'in'),			# impeller outlet height
 		blade_thick = Q_(1.5, 'mm'),		# blade thickness at exit
-		d_hub=Q_(0.6, 'in'),			# hub diameter at inlet
+		d_hub=Q_(0.7, 'in'),			# hub diameter at inlet
 	)
 }
 
@@ -48,10 +48,10 @@ basic_impeller_geometry = {
 basic_inducer_geometry = {
 	Propellant.LOX: Inducer.InducerInputGeometry(
 		d_tip = basic_impeller_geometry[Propellant.LOX].d_1,			# inducer tip diameter (Constrained Option: 1)
-		d_hub_1 = Q_(0.40, 'in'),		# hub diameter at the inducer inlet (Constrained Option: 0.591)
+		d_hub_1 = Q_(0.42, 'in'),		# hub diameter at the inducer inlet (Constrained Option: 0.591)
 		d_hub_2 = basic_impeller_geometry[Propellant.LOX].d_hub,		# hub diameter at the inducer exit (Constrained Option: 0.733)
 		Z_blade = 2,
-		axial_length_ratio=0.8,
+		axial_length_ratio=0.52,
 	),
 
 	Propellant.IPA: Inducer.InducerInputGeometry(
@@ -122,7 +122,7 @@ fluid_props = {
 
 color = {Propellant.LOX: 'blue', Propellant.IPA: 'green'}
 
-inducer_head_rise = {Propellant.LOX:Q_(40, 'm'), Propellant.IPA: Q_(0, 'm')}#Propellant.IPA: Q_(68, 'm')}  # sized for atmospheric feed pressure
+inducer_head_rise = {Propellant.LOX:Q_(20, 'm'), Propellant.IPA: Q_(0, 'm')}#Propellant.IPA: Q_(68, 'm')}  # sized for atmospheric feed pressure
 
 def CreatePump(propellant: Propellant):
 	return Pump.Pump(
@@ -148,13 +148,14 @@ def MakeDesign(propellant: Propellant):
 	print(f'{propellant.name} pump specific speed (metric): {pump.n_q:.1f}')
 	print(f'{propellant.name} head coeff: {pump.Impeller.HeadCoefficient:.3f}')
 	print(f'{propellant.name} flow coeff: {pump.Impeller.FlowCoefficient:.3f}')
-	pump.Impeller.PlotOutletVelocities()#.show()
+	pump.Impeller.PlotOutletVelocities().show()
 
 	# ----------------- PUMP 1D ANALYSIS -----------------
 	import Pump1D
-	#Pump1D.PlotHQ(pump).show()
+	Pump1D.PlotHQ(pump).show()
 	
 	print(f'{propellant.name} pump torque: ', Pump1D.GetTorque(pump))
+	print(f'{propellant.name} NPSH_a: ', pump.NPSH_a.to('m'))
 	print(f'{propellant.name} inducerless NPSH_r: ', Pump1D.GetInducerlessNPSH_r(pump))
 	print('Temperature rise of fluid: ', Pump1D.GetTempRise(pump))
 	print(f'{propellant.name} pump power consumption: ', Pump1D.GetPowerConsumption(pump))
@@ -166,6 +167,9 @@ def MakeDesign(propellant: Propellant):
 	print(f'{propellant.name} inducer target head:', inducer_head)
 	if inducer_head.to('m').m > 5:
 		pump.AddInducer(inducer_head, geometry=basic_inducer_geometry[propellant])
+		print(f'{propellant.name} inducer flow coefficient: {pump.Inducer.FlowCoefficient:.4f}')
+		print(f'{propellant.name} inducer NPSH_3: ', pump.Inducer.NPSH_3.to('m'))
+		print(f'{propellant.name} inducer suction specific speed (imperial): {pump.Inducer.N_ss:.0f}')
 		# ----------------- INDUCER RADIAL EQUILIBRIUM -----------
 		from Inducer.RadialEquilibrium import InducerRadialEquilibrium
 		inducer_eq = InducerRadialEquilibrium(pump.Inducer, blade_thickness=Q_(1, 'mm'))

@@ -11,9 +11,6 @@ from Inducer.RadialEquilibrium import InducerRadialEquilibrium
 Inducer CAD generation, moved out of RadialEquilibrium.py
 """
 
-# TODO: this should be an attribute instantiated in constructor
-END_WEDGE_ANGLE = np.deg2rad(5) # radians
-
 def _archimedian_spiral(r_0: float, r_max: float, wrap_angle: float) -> float:
 	"""
 	@Charlie Zhu
@@ -66,15 +63,18 @@ def _EdgeBetween(face: cadquery.Shape, a: cadquery.Vector, b: cadquery.Vector, t
 
 class InducerCAD:
 
-	def __init__(self, radial_equilibrium: InducerRadialEquilibrium, edge_radius: Q_ = Q_(0.2, 'mm')):
+	def __init__(self, radial_equilibrium: InducerRadialEquilibrium, edge_radius: Q_ = Q_(0.3, 'mm')):
 		self.RadialEquilibrium = radial_equilibrium
 		self._cad = None
 
-		self._edge_radius: float = edge_radius.to('m').m		# radius of the leading and trailing edge rounds
+		self._edge_radius: float = edge_radius.to('m').m		# radius of the leading edge round; the trailing edge round has radius blade_thick / 2
 		assert 0 < self._edge_radius < radial_equilibrium.blade_thick / 2, 'The edge radius must be positive and below half the blade thickness'
 
-		"""Return SP-8052's blade wedge angle in radians (eqs. 69-70)."""
-		self._le_wedge_angle = radial_equilibrium.beta1b - np.arctan(1.10 * radial_equilibrium.inducer.FlowCoefficient)
+		# SP-8052 blade wedge angle (eqs. 69-70) at the tip, where the flow coefficient c_m / u_tip is referenced: alpha_w = beta_tip - arctan(1.10 phi).
+		# beta1b is at the rms radius; the lead is the same at every radius, so tan(beta_tip) = r_ms tan(beta1b) / R_t
+		eq = radial_equilibrium
+		beta_tip = np.arctan(eq.r_ms(0.0) * np.tan(eq.beta1b) / eq.R_t)
+		self._le_wedge_angle = beta_tip - np.arctan(1.10 * eq.inducer.FlowCoefficient)
 		print(f'Inducer wedge angle: {np.rad2deg(self._le_wedge_angle):.1f} deg')
 	def _MoveAxially(self, points_zrt: np.ndarray, dz: np.ndarray) -> np.ndarray:
 		"""Points moved by dz along z at the same span fraction, so hub points stay on the tapered hub."""
@@ -149,30 +149,32 @@ class InducerCAD:
 			#points_zrt.append(np.vstack((leading_edge, points[i:])))
 			camber_arclen = _Arclength(camber_points)
 
-			# resample at the sections: the leading edge round and wedge, the middle, and the trailing edge taper and round
+			# resample at the sections: the leading edge round and wedge, the middle, and the trailing edge round
 			edge_radius = self._edge_radius
-			# end the blade edge_radius early: the trailing edge round reaches up to edge_radius past the camber end (r (sqrt(1 + sin^2 beta) - sin beta)
+			TE_radius = eq.blade_thick / 2
+			# end the blade TE_radius early: the trailing edge round reaches up to TE_radius past the camber end (r (sqrt(1 + sin^2 beta) - sin beta)
 			# with the axial offsets), which at the hub would stick out past the end of the hub surface at z = L
-			length = np.interp(camber_points[-1, 0] - edge_radius, camber_points[:, 0], camber_arclen)
-			LE_length = _WedgeLength(eq.blade_thick - edge_radius, self._le_wedge_angle, edge_radius)		# pressure side, from the round's centre line at t/2 - edge_radius to -t/2
-			TE_length = _WedgeLength(eq.blade_thick / 2, END_WEDGE_ANGLE, edge_radius)		# each side, from the camber to +-t/2
-			s_round = edge_radius * (1 - np.cos(np.linspace(0, np.pi / 2, num_wedge_sections)))		# even steps in angle around the round
+			length = np.interp(camber_points[-1, 0] - TE_radius, camber_points[:, 0], camber_arclen)
+			LE_length = _WedgeLength(eq.blade_thick - edge_radius, self._le_wedge_angle, edge_radius)		# suction side, from the round's centre line at t/2 - edge_radius to -t/2
+			angles = np.linspace(0, np.pi / 2, num_wedge_sections)		# even steps in angle around the rounds
+			s_LE_round = edge_radius * (1 - np.cos(angles))
 			s_LE_wedge = np.linspace(edge_radius, LE_length, num_wedge_sections)
-			s_middle = np.linspace(LE_length, length - TE_length, num_sections)
-			s_TE_taper = np.linspace(length - TE_length, length - edge_radius, num_wedge_sections)
-			s_TE_round = length - s_round[::-1]
-			s = np.concatenate((s_round, s_LE_wedge[1:], s_middle[1:], s_TE_taper[1:], s_TE_round[1:]))		# shared ends counted once
+			s_middle = np.linspace(LE_length, length - TE_radius, num_sections)
+			s_TE_round = length - TE_radius * (1 - np.cos(angles))[::-1]
+			s = np.concatenate((s_LE_round, s_LE_wedge[1:], s_middle[1:], s_TE_round[1:]))		# shared ends counted once
 			camber_points = np.column_stack([np.interp(s, camber_arclen, c) for c in camber_points.T])
 
-			# axial offsets of the suction and pressure sides from the camber:
-			# - leading edge: one-sided wedge with a round centred at t/2 - edge_radius, the suction side flat at +t/2 and the pressure side opening at the wedge angle;
+			# axial offsets of the suction and pressure sides from the camber. z increases downstream, so the pressure side, which pushes the flow,
+			# is the +z (downstream) side, and the suction side, where the cavity forms, is the -z (upstream) side:
+			# - leading edge: one-sided wedge with a round centred at t/2 - edge_radius, the pressure side flat at +t/2 and the suction side opening
+			#   at the wedge angle (SP-8052 sec. 3.1.5, suction-side fairing);
 			# - middle: +-t/2;
-			# - trailing edge: symmetric taper with a round centred on the camber, both sides closing at END_WEDGE_ANGLE.
+			# - trailing edge: a round of diameter t centred on the camber.
 			# The rounds are tangent to the sides (_RoundedWedge).
 			LE_centre = eq.blade_thick / 2 - edge_radius
-			half_TE = np.minimum(_RoundedWedge(length - s, END_WEDGE_ANGLE, edge_radius), eq.blade_thick / 2)
-			dz_ss = np.minimum(LE_centre + _RoundedWedge(s, 0, edge_radius), half_TE)
-			dz_ps = np.maximum(LE_centre - _RoundedWedge(s, self._le_wedge_angle, edge_radius), -half_TE)
+			half_TE = _RoundedWedge(length - s, 0, TE_radius)
+			dz_ps = np.minimum(LE_centre + _RoundedWedge(s, 0, edge_radius), half_TE)
+			dz_ss = np.maximum(LE_centre - _RoundedWedge(s, self._le_wedge_angle, edge_radius), -half_TE)
 			ss_points_zrt.append(self._MoveAxially(camber_points, dz_ss))
 			ps_points_zrt.append(self._MoveAxially(camber_points, dz_ps))
 
@@ -182,8 +184,8 @@ class InducerCAD:
 				  num_wedge_sections: int=10) -> cadquery.Assembly:
 		"""
 		@Charlie Zhu
-		Blade solids and the revolved hub (x = r cos theta, y = r sin theta, z, in mm). Each side is lofted in five stretches between shared spanwise edges
-		(leading edge round, leading edge wedge, middle, trailing edge taper, trailing edge round), the two sides share the leading and trailing edges,
+		Blade solids and the revolved hub (x = r cos theta, y = r sin theta, z, in mm). Each side is lofted in four stretches between shared spanwise edges
+		(leading edge round, leading edge wedge, middle, trailing edge round), the two sides share the leading and trailing edges,
 		and the hub and tip ends are ruled faces."""
 		eq = self.RadialEquilibrium
 		suction_bladelines, pressure_bladelines = self._GetBladeLines(num_lines, resolution, num_sections, num_wedge_sections)
@@ -193,7 +195,7 @@ class InducerCAD:
 		assert np.allclose(S[:, [0, -1]], P[:, [0, -1]]), 'Suction and pressure lines should share their leading and trailing edge points'
 		# section index of the leading edge, the ends of the stretches and the trailing edge, as laid out in GetBladeLines
 		nw, ns = num_wedge_sections, num_sections
-		breaks = [0, nw - 1, 2 * nw - 2, 2 * nw + ns - 3, 3 * nw + ns - 4, S.shape[1] - 1]
+		breaks = [0, nw - 1, 2 * nw - 2, 2 * nw + ns - 3, S.shape[1] - 1]
 
 		# boundary edges of the stretches, the leading and trailing edges shared by both sides
 		Spanwise = lambda points, j: cadquery.Edge.makeSpline(ToCQ(points[:, j]))
@@ -218,9 +220,9 @@ class InducerCAD:
 		blades = blade.moved(*blade_locations)
 		# suction and pressure blade lines of the first blade, as splines through the points of GetBladeLines
 		blade_line_edges = [cadquery.Edge.makeSpline(ToCQ(line)) for line in (*suction_bladelines, *pressure_bladelines)]
-		# wedge ends, hub to tip: the boundary edges between the stretches where a side has a corner, the leading edge wedge on the pressure side and
-		# the start of the trailing edge taper on both sides (the rounds are tangent to the sides)
-		wedge_end_edges = [pressure_boundaries[2], suction_boundaries[3], pressure_boundaries[3]]
+		# wedge end, hub to tip: the only boundary edge between the stretches where a side has a corner, the end of the leading edge wedge on the
+		# suction side (the rounds are tangent to the sides)
+		wedge_end_edges = [suction_boundaries[2]]
 
 		# Linearly tapered hub: a line from (z, r) = (0, R_h1) to (L, R_h2) at theta = 0, revolved about the z axis
 		hub_edge = cadquery.Edge.makeLine(*CAD.CylindricalToCartesian(np.array([[0, eq.R_h1, 0], [eq.L, eq.R_h2, 0]]), flip_z, flip_theta))
