@@ -130,6 +130,7 @@ class Volute:
 
 if __name__ == "__main__":
     lox_pump = Main.CreatePump(Main.Propellant.LOX)
+    lox_Q = lox_pump.DesignFlowRate
     lox_feed_P = lox_pump.DP.feed_pressure
     lox_H = lox_pump.DesignHeadRise
     lox_D2 = lox_pump.Impeller.d_2
@@ -179,6 +180,7 @@ if __name__ == "__main__":
     #plt.show()
 
     print("\n\n--LOX PUMP--\n")
+    print(f"LOX pump flow rate: {lox_Q.to('m^3/s'):.4f}")
     print(f"Specific speed: {lox_N_s:.4f}")
     print(f"Nq metric specific speed: {lox_N_q:.4f}")
     print(f"LOX pump head rise: {lox_H.to('m'):.4f}")
@@ -199,6 +201,7 @@ if __name__ == "__main__":
     print(f"LOX Lc: {lox_Lc:.4f}")
 
     ipa_pump = Main.CreatePump(Main.Propellant.IPA)
+    ipa_Q = ipa_pump.DesignFlowRate
     ipa_feed_P = ipa_pump.DP.feed_pressure
     ipa_H = ipa_pump.DesignHeadRise
     ipa_D2 = ipa_pump.Impeller.d_2
@@ -248,6 +251,7 @@ if __name__ == "__main__":
     #plt.grid(True)
     #plt.show()
     print("\n\n--IPA PUMP--\n")
+    print(f"IPA pump flow rate: {ipa_Q.to('m^3/s'):.4f}")
     print(f"Specific speed: {ipa_N_s:.4f}")
     print(f"Nq metric specific speed: {ipa_N_q:.4f}")
     print(f"IPA pump head rise: {ipa_H.to('m'):.4f}")
