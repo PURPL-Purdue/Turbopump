@@ -230,10 +230,12 @@ def MakeDesign(propellant: Propellant):
 			)
 	show(pump_assembly)
 
-	# Save STEP file
+	# Save the pump object and STEP files
 	from Helpers import CAD
-	do_save = True if input(f'Save {propellant.name} pump assembly STEP? (y):\n') == 'y' else False
+	from Helpers.Serialization import SaveObject
+	do_save = True if input(f'Save {propellant.name} pump design? (y):\n') == 'y' else False
 	if do_save:
+		SaveObject(pump, f'{propellant.name}_pump')
 		CAD.ExportStep(*imp_cad.NX_compound, name=f'{propellant.name}_impeller')
 		if pump.Inducer is not None:
 			CAD.ExportPart(inducer_assm, f'{propellant.name}_inducer')
