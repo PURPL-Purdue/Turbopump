@@ -52,3 +52,22 @@ def bartz_at_station(gas, i, T_wg):
     """Bartz h_g at station i of a gas_environment() dict, for a wall temperature T_wg."""
     return bartz_hg(2 * gas["r"][i], T_wg, gas["T"][i], gas["G"][i],
                     gas["T0"], gas["mu0"], gas["cp0"], gas["Pr0"], gas["omega"])
+
+
+def bartz_href(gas):
+    """
+    Wall-temperature-independent Bartz reference coefficient h_ref [W/m^2-K] at
+    every station (Bartz Eq. 6.13 evaluated at T_am = T0):
+
+        h_ref = 0.026 / D^0.2 * (mu^0.2 cp / Pr^0.6)_0 * G^0.8 * (T_inf / T0)^0.8
+
+    Exact identity with bartz_hg():
+        h_g(T_wg) = h_ref * (T_am / T0)^(-(0.8 - 0.2 * omega)),
+        T_am = 0.5 * (T_inf + T_wg)
+
+    Used by util/export.write_gas_bc_bartz_fluent() so Fluent can evaluate
+    wall-temperature-coupled Bartz h_g(T_w) via a Named Expression.
+    """
+    D = 2 * gas["r"]
+    stag = gas["mu0"]**0.2 * gas["cp0"] / gas["Pr0"]**0.6
+    return 0.026 / D**0.2 * stag * gas["G"]**0.8 * (gas["T"] / gas["T0"])**0.8

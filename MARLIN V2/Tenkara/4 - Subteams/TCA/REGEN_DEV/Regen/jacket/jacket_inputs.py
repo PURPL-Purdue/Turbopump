@@ -5,40 +5,68 @@ Jacket design inputs shared by both jacket solvers, read from regen.yaml
 JACKET is what the physics (jacket/march.py, jacket/sizing.py) takes. Channel
 count / width / height are per solver (wall_temp_solver and channel_solver
 sections of regen.yaml), read by the scripts in scripts/.
+
+from_config(cfg) builds the same names from any config dict (the design app
+uses it). Importing this module builds them from regen.yaml, as before.
 """
+from types import SimpleNamespace
+
 import coolant
+import materials
 from heat_transfer import coolant_side
 from jacket.march import Jacket
 from util import config as c
-from engine import engine_inputs as ei
+from engine.engine_inputs import PSI_TO_PA
 
-_j = c.jacket
 
-# --- system design ---
-counterflow  = bool(_j["counterflow"])
-m_stations   = int(c.contour["stations"])
+def from_config(cfg):
+    """Jacket inputs from a full config dict (same layout as regen.yaml)."""
+    _j = cfg["jacket"]
+    n = SimpleNamespace()
 
-# --- coolant inlet (fuel, all of it through the jacket - Eq. 6.31) ---
-p_l_in       = _j["p_l_in_psi"] * ei.PSI_TO_PA   # Pa
-T_l_in       = _j["T_l_in_K"]                    # K
+    # --- system design ---
+    n.counterflow  = bool(_j["counterflow"])
+    n.m_stations   = int(cfg["contour"]["stations"])
 
-# --- hot-gas wall ---
-t_w          = _j["t_w_mm"] * 1e-3               # m
-k_wall       = _j["k_wall_W_mK"]                 # W/m-K
-T_wg_allow   = _j["T_wg_allow_K"]                # K
+    # --- coolant inlet (fuel, all of it through the jacket - Eq. 6.31) ---
+    n.p_l_in       = _j["p_l_in_psi"] * PSI_TO_PA    # Pa
+    n.T_l_in       = _j["T_l_in_K"]                  # K
 
-# --- channel count rule (step 2): most channels that fit at the throat ---
-land_min     = _j["land_min_mm"] * 1e-3          # m
+    # --- hot-gas wall ---
+    n.t_w          = _j["t_w_mm"] * 1e-3             # m
+    n.t_jacket     = float(_j.get("t_jacket_mm", 0.0)) * 1e-3  # m  outer closeout thickness (CAD export only)
+    if n.t_jacket < 0:
+        raise ValueError(f"t_jacket_mm must be >= 0, got {_j.get('t_jacket_mm')}")
+    n.wall_material = _j.get("wall_material", "constant")
+    n.k_wall        = _j["k_wall_W_mK"]               # W/m-K (used when wall_material == 'constant')
+    n.k_w           = materials.get(n.wall_material, n.k_wall)
+    n.T_wg_allow    = _j["T_wg_allow_K"]              # K
+    n.T_wl_allow   = _j.get("T_wl_allow_K")          # K  coolant-side wall limit (report check only); None = no check
 
-# --- roughness for the friction factor (Eq. 6.36) ---
-eps_rough    = _j["eps_rough_mm"] * 1e-3         # m
+    # --- channel count rule (step 2): most channels that fit at the throat ---
+    n.land_min     = _j["land_min_mm"] * 1e-3        # m
 
-# --- models: coolant properties and coolant-side correlation ---
-coolant_name = _j["coolant"]
-htc_name     = _j["coolant_htc"]
-fins         = bool(_j["fin_conduction"])         # lands as fins, heat_transfer/fins.py
-entrance     = bool(_j["entrance_effects"])       # developing flow near the coolant inlet
+    # --- roughness for the friction factor (Eq. 6.36) ---
+    n.eps_rough    = _j["eps_rough_mm"] * 1e-3       # m
 
-JACKET = Jacket(t_w=t_w, k_w=k_wall, p_l_in=p_l_in, T_l_in=T_l_in, eps_rough=eps_rough,
-                counterflow=counterflow, fluid=coolant.get(coolant_name),
-                hl=coolant_side.get(htc_name), hl_name=htc_name, fins=fins, entrance=entrance)
+    # --- models: coolant properties and coolant-side correlation ---
+    n.coolant_name = _j["coolant"]
+    n.htc_name     = _j["coolant_htc"]
+    n.fins             = bool(_j["fin_conduction"])           # lands as fins, heat_transfer/fins.py
+    n.conduction_2d    = bool(_j.get("conduction_2d", False)) # 2D cross-section solid conduction (opt-in)
+    n.entrance         = bool(_j["entrance_effects"])         # developing flow near the coolant inlet
+    n.hg_margin        = float(_j.get("hg_margin", 1.0))      # explicit multiplier on Bartz h_g
+    n.rough_gnielinski = bool(_j.get("rough_gnielinski", False))  # rough Darcy xi in Gnielinski (opt-in)
+
+    n.JACKET = Jacket(t_w=n.t_w, k_w=n.k_w, p_l_in=n.p_l_in, T_l_in=n.T_l_in,
+                      eps_rough=n.eps_rough, counterflow=n.counterflow,
+                      fluid=coolant.get(n.coolant_name), hl=coolant_side.get(n.htc_name),
+                      hl_name=n.htc_name, fins=n.fins, entrance=n.entrance,
+                      hg_margin=n.hg_margin, rough_gnielinski=n.rough_gnielinski,
+                      wall_material=n.wall_material, t_jacket=n.t_jacket,
+                      conduction_2d=n.conduction_2d)
+    return n
+
+
+# regen.yaml's jacket as module attributes (ji.JACKET, ji.t_w, ...)
+globals().update(vars(from_config(c.CFG)))

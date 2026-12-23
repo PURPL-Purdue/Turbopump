@@ -1,0 +1,92 @@
+name: inconel_design
+mode: channel
+saved: '2026-12-21 14:58:19'
+git: 257fee4
+note: 'rough starting inconel design. hot spots under lands will likely be significant
+  so will have to redo cht to test that. '
+changed_from_regen_yaml:
+- - jacket.t_w_mm
+  - 1.0
+  - 0.7
+- - jacket.k_wall_W_mK
+  - 284
+  - 22
+- - jacket.T_wg_allow_K
+  - 750
+  - 1000
+- - jacket.land_min_mm
+  - 0.8
+  - 0.6
+- - jacket.eps_rough_mm
+  - 0.1
+  - 0.04
+- - channel_solver.w_chan_mm
+  - 1.5
+  - 1.2
+- - channel_solver.h_min_mm
+  - 1.5
+  - 1.2
+x_t: 0.25246363038369
+T_limit: 1000.0
+limit_name: target
+T_wl_limit: 750
+p_crit_Pa: 4762000.0
+title: Channel sizing - 82 ch, w 1.20 mm, T_wg target 1000 K
+N: 82
+design_check:
+- name: T_wg max (target)
+  value: 1145.9399566209884
+  unit: K
+  op: <=
+  limit: 1000.0
+  margin: -145.93995662098837
+  where: x 250 mm
+  fmt: .0f
+- name: T_wl max (coking)
+  value: 858.134396310727
+  unit: K
+  op: <=
+  limit: 750.0
+  margin: -108.13439631072697
+  where: x 298 mm
+  fmt: .0f
+- name: p_out above critical
+  value: 719.3540611627272
+  unit: psi
+  op: '>='
+  limit: 690.6694359194519
+  margin: 28.684625243275377
+  where: injector end
+  fmt: .0f
+- name: p_out above chamber p0
+  value: 719.3540611627272
+  unit: psi
+  op: '>='
+  limit: 440.0
+  margin: 279.35406116272725
+  where: no injector dp included
+  fmt: .0f
+- name: land min
+  value: 0.604830499135383
+  unit: mm
+  op: '>='
+  limit: 0.6
+  margin: 0.004830499135383026
+  where: x 252 mm (throat)
+  fmt: .2f
+- name: coolant dp
+  value: 77.64593883727272
+  unit: psi
+  op: null
+  limit: null
+  margin: null
+  where: ''
+  fmt: .0f
+- name: coolant T_out
+  value: 385.14996391840424
+  unit: K
+  op: null
+  limit: null
+  margin: null
+  where: ''
+  fmt: .0f

@@ -1,0 +1,77 @@
+name: baseline_rough
+mode: wall
+saved: '2026-12-05 23:59:20'
+git: 8104da3+dirty
+note: 'baseline geometry but with roughness factored into hl. '
+changed_from_regen_yaml:
+- - jacket.rough_gnielinski
+  - false
+  - true
+- - wall_temp_solver.geometry_file
+  - output/channel_geometry.csv
+  - cases/baseline/channel_geometry.csv
+x_t: 0.25246363038369
+T_limit: 750.0
+limit_name: allowable
+T_wl_limit: 750
+p_crit_Pa: 4762000.0
+title: Wall temperatures (IPA (gemini), O/F 1.0) - 65 ch, channels from cases/baseline/channel_geometry.csv,
+  t_w 1.00 mm, counterflow
+N: 65
+design_check:
+- name: T_wg max (allowable)
+  value: 673.9546401598813
+  unit: K
+  op: <=
+  limit: 750.0
+  margin: 76.04535984011875
+  where: x 252 mm (throat)
+  fmt: .0f
+- name: T_wl max (coking)
+  value: 632.943376148555
+  unit: K
+  op: <=
+  limit: 750.0
+  margin: 117.05662385144501
+  where: x 319 mm
+  fmt: .0f
+- name: p_out above critical
+  value: 745.0083831833277
+  unit: psi
+  op: '>='
+  limit: 690.6694359194519
+  margin: 54.338947263875866
+  where: injector end
+  fmt: .0f
+- name: p_out above chamber p0
+  value: 745.0083831833277
+  unit: psi
+  op: '>='
+  limit: 440.0
+  margin: 305.00838318332774
+  where: no injector dp included
+  fmt: .0f
+- name: land min
+  value: 0.8058624080193124
+  unit: mm
+  op: '>='
+  limit: 0.8
+  margin: 0.005862408019312371
+  where: x 252 mm (throat)
+  fmt: .2f
+- name: coolant dp
+  value: 51.99161681667225
+  unit: psi
+  op: null
+  limit: null
+  margin: null
+  where: ''
+  fmt: .0f
+- name: coolant T_out
+  value: 417.72308894540913
+  unit: K
+  op: null
+  limit: null
+  margin: null
+  where: ''
+  fmt: .0f

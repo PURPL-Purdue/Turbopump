@@ -11,55 +11,50 @@ Channels come from regen.yaml, wall_temp_solver section:
 
 Use it for any geometry the channel solver didn't produce directly: rounded or
 smoothed heights, printer limits, roughness or inlet-temperature what-ifs.
+The run itself is design/run.py (solve(cfg, "wall")), shared with the design app (app.py).
+
+Writes to output/:
+    gas_bc_fluent.csv      converged 1D h_g(x), T_r(x) at (x, 0, r), Fluent CSV profile
+    gas_bc_bartz.csv       wall-T-independent Bartz h_ref(x), T_inf(x), T_r(x) at (x, 0, r)
+    wall_temp_solver.png   the plot
+    inputs_used.yaml       what made it
 
 Run:  python scripts/wall_temp_solver.py
 """
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from engine import engine_inputs as ei
-from jacket import jacket_inputs as ji
-from jacket.geometry import channel_geometry, read_channel_geometry
-from jacket.march import build_case, march
+from design.run import solve, write_files, series
 from util import config as c
+from util import provenance as prov
 from util import report as rep
 
 
-def load_channels(x, r, sec):
-    """(N, w, h, description) from the wall_temp_solver section of regen.yaml."""
-    if sec.get("geometry_file"):
-        path = pathlib.Path(sec["geometry_file"])
-        if not path.is_absolute():
-            path = c.ROOT / path
-        N, w, h = read_channel_geometry(path, x, r)
-        return N, w, h, f"from {sec['geometry_file']}"
-    return (int(sec["N_channels"]), sec["w_chan_mm"] * 1e-3, sec["h_chan_mm"] * 1e-3,
-            "constant, from regen.yaml")
-
-
-def run(cfg=ei, jk=ji.JACKET):
-    eng, x, r, dims, gas = build_case(cfg, jk, ji.m_stations)        # step 1
-    rep.print_contour_dims(dims)
-
-    N, w, h, source = load_channels(x, r, c.wall_temp_solver)
-    chan = channel_geometry(x, r, N, w, h, jk.t_w)
-    mdot_chan = eng["m_dot_fuel"] / N                                 # step 2, Eq. 6.31
+def run(cfg=None):
+    cfg = cfg or c.CFG
+    res = solve(cfg, "wall")
+    ei, jk, chan, out = res.ei, res.jk, res.chan, res.out
+    rep.print_contour_dims(res.dims)
     mm = 1e3
-    print(f"\n--- Channels ({source}) ---\n  N = {N}, w {chan['w'].min()*mm:.3f}-{chan['w'].max()*mm:.3f} mm, "
+    print(f"\n--- Channels ({res.source}) ---\n  N = {res.N}, w {chan['w'].min()*mm:.3f}-{chan['w'].max()*mm:.3f} mm, "
           f"h {chan['h'].min()*mm:.3f}-{chan['h'].max()*mm:.3f} mm, t_w = {jk.t_w*mm:.2f} mm, "
           f"land {chan['land'].min()*mm:.2f}-{chan['land'].max()*mm:.2f} mm, "
-          f"mdot/channel = {mdot_chan*1e3:.1f} g/s\n  {jk.fluid.NAME} coolant, h_l: {jk.hl_name}, fins {'on' if jk.fins else 'off'}")
+          f"mdot/channel = {res.mdot_chan*1e3:.1f} g/s\n  {jk.fluid.NAME} coolant, h_l: {jk.hl_name}, fins {'on' if jk.fins else 'off'}")
 
-    out = march(x, r, gas, chan, mdot_chan, jk)                       # steps 3-11
+    out_dir = c.ROOT / "output"
+    print()
+    write_files(res, out_dir, geometry=False)
 
-    print(f"\n=============== WALL TEMPERATURES ({jk.fluid.NAME}, O/F {cfg.OF}) ===============")
-    rep.print_summary(x, dims, out, jk, ji.T_wg_allow, "allowable")
-    rep.print_checks(out, jk, cfg)
-    rep.print_station_table(x, r, dims, chan, gas, out)
-    rep.plot_run(x, r, dims, chan, out,
-                 f"Wall temperatures ({jk.fluid.NAME}, O/F {cfg.OF}) - {N} ch, channels {source}, "
-                 f"t_w {jk.t_w*mm:.2f} mm, " + ("counterflow" if jk.counterflow else "coflow"),
-                 ji.T_wg_allow, "allowable")
+    print(f"\n=============== WALL TEMPERATURES ({jk.fluid.NAME}, O/F {ei.OF}) ===============")
+    rep.print_summary(res.x, res.dims, out, jk, res.T_limit, "allowable")
+    rep.print_checks(out, jk, ei)
+    rep.print_station_table(res.x, res.r, res.dims, chan, res.gas, out)
+    rep.print_design_check([("value", res.rows)])
+    print()
+    fig = rep.plot_series([series(res, "")], res.title)
+    rep.save_figure(fig, out_dir / "wall_temp_solver.png")
+    prov.write_inputs_used(out_dir)
+    rep.show()
     return out
 
 

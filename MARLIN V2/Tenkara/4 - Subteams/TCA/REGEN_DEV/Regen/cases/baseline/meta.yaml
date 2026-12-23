@@ -1,0 +1,76 @@
+name: baseline
+mode: channel
+saved: '2026-12-05 15:00:18'
+git: 79f2351+dirty
+note: the baseline regen.yaml.
+changed_from_regen_yaml:
+- - jacket.eps_rough_mm
+  - 0.08
+  - 0.1
+- - jacket.rough_gnielinski
+  - true
+  - false
+x_t: 0.25246363038369
+T_limit: 750.0
+limit_name: target
+T_wl_limit: 750
+p_crit_Pa: 4762000.0
+title: Channel sizing - 65 ch, w 1.50 mm, T_wg target 750 K
+N: 65
+design_check:
+- name: T_wg max (target)
+  value: 788.4085394584448
+  unit: K
+  op: <=
+  limit: 750.0
+  margin: -38.40853945844481
+  where: x 251 mm
+  fmt: .0f
+- name: T_wl max (coking)
+  value: 731.5716654411076
+  unit: K
+  op: <=
+  limit: 750.0
+  margin: 18.428334558892402
+  where: x 319 mm
+  fmt: .0f
+- name: p_out above critical
+  value: 745.3456132052623
+  unit: psi
+  op: '>='
+  limit: 690.6694359194519
+  margin: 54.67617728581047
+  where: injector end
+  fmt: .0f
+- name: p_out above chamber p0
+  value: 745.3456132052623
+  unit: psi
+  op: '>='
+  limit: 440.0
+  margin: 305.34561320526234
+  where: no injector dp included
+  fmt: .0f
+- name: land min
+  value: 0.8058624080193124
+  unit: mm
+  op: '>='
+  limit: 0.8
+  margin: 0.005862408019312371
+  where: x 252 mm (throat)
+  fmt: .2f
+- name: coolant dp
+  value: 51.65438679473767
+  unit: psi
+  op: null
+  limit: null
+  margin: null
+  where: ''
+  fmt: .0f
+- name: coolant T_out
+  value: 409.53674617043515
+  unit: K
+  op: null
+  limit: null
+  margin: null
+  where: ''
+  fmt: .0f

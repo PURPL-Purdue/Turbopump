@@ -32,6 +32,9 @@ def wall_angle(xq, d):
     """
     xq = np.asarray(xq, dtype=float)
     xt, th_c = d["x_t"], math.radians(d["theta_conv_deg"])
+    x0 = d["x0"]
+    R_conv = d.get("R_conv", 0.0)
+    x0_end = d.get("x0_end", x0)
     (xN, rN), (xQ, rQ), (xE, rE) = d["N"], d["Q"], d["E"]
 
     def bell(x):
@@ -40,17 +43,24 @@ def wall_angle(xq, d):
         dr = 2 * (1 - t) * (rQ - rN) + 2 * t * (rE - rQ)
         return np.arctan2(dr, dx)
 
-    return np.piecewise(xq,
-        [xq <= d["x0"],
-         (xq > d["x0"]) & (xq <= d["x1"]),
-         (xq > d["x1"]) & (xq <= xt),
-         (xq > xt) & (xq <= xN),
-         xq > xN],
-        [0.0,
-         -th_c,
-         lambda x: np.arcsin((x - xt) / d["R_up"]),
-         lambda x: np.arcsin((x - xt) / d["R_dn"]),
-         bell])
+    conds = [xq <= x0]
+    funcs = [0.0]
+    if R_conv > 0:
+        conds.append((xq > x0) & (xq <= x0_end))
+        funcs.append(lambda x: -np.arcsin(np.clip((x - x0) / R_conv, 0.0, 1.0)))
+    conds.extend([
+        (xq > x0_end) & (xq <= d["x1"]),
+        (xq > d["x1"]) & (xq <= xt),
+        (xq > xt) & (xq <= xN),
+        xq > xN,
+    ])
+    funcs.extend([
+        -th_c,
+        lambda x: np.arcsin((x - xt) / d["R_up"]),
+        lambda x: np.arcsin((x - xt) / d["R_dn"]),
+        bell,
+    ])
+    return np.piecewise(xq, conds, funcs)
 
 
 def build_contour(eng, m, cfg=ei):
@@ -58,12 +68,15 @@ def build_contour(eng, m, cfg=ei):
     Wall profile, injector face -> nozzle exit. Six segments:
 
         1. cylinder      r = Rc,  length L_cyl
-        2. cone          half-angle theta_conv, straight line down toward the throat
-        3. upstream arc  radius R_up, centred above the throat, tangent
+        2. shoulder arc  radius R_conv (0 = sharp corner), centred below the
+                         cylinder at (x0, Rc - R_conv), tangent to the cylinder
+                         at x0 and to the cone at x0_end
+        3. cone          half-angle theta_conv, straight line down toward the throat
+        4. upstream arc  radius R_up, centred above the throat, tangent
                          to the cone at one end and horizontal at the throat
-        4. downstream arc radius R_down = 0.382 Rt, same centre line, horizontal
+        5. downstream arc radius R_down = 0.382 Rt, same centre line, horizontal
                          at the throat, ending at the bell's initial angle theta_n (point N)
-        5. bell          quadratic Bezier N -> Q -> E. Leaves N at theta_n and
+        6. bell          quadratic Bezier N -> Q -> E. Leaves N at theta_n and
                          reaches the exit E at theta_e. Q is where the two tangent
                          lines cross.
 
@@ -76,13 +89,16 @@ def build_contour(eng, m, cfg=ei):
 
     Coordinates: x = 0 at injector face, x_t at throat, x[-1] at exit plane.
     The cylinder length is chosen so that the volume from injector to throat
-    equals L* x At (that's the definition of L*), i.e. the convergent volume is
-    subtracted, not ignored.
+    equals L* x At (that's the definition of L*), i.e. the convergent volume
+    (shoulder blend arc + cone + upstream arc) is subtracted, not ignored.
 
     Returns x, r (m,), and a dict of the sketch dimensions (also used by
     util/export.write_contour_dxf).
     """
     Rt, Rc, Re = eng["Rt"], eng["Rc"], eng["Re"]
+    R_conv = float(getattr(cfg, "R_conv_over_Rt", 0.0)) * Rt
+    if R_conv < 0:
+        raise ValueError(f"R_conv_over_Rt must be >= 0, got {R_conv / Rt:.3f}")
     R_up, R_dn = cfg.R_up_over_Rt * Rt, cfg.R_down_over_Rt * Rt
     th_c = cfg.theta_conv
     eps = (Re / Rt)**2
@@ -93,9 +109,18 @@ def build_contour(eng, m, cfg=ei):
     # --- geometry relative to the throat (x_t = 0 for now) ---
     # Upstream arc: centre at (0, Rt + R_up). Point where its tangent is at th_c:
     x1, r1 = -R_up * math.sin(th_c), Rt + R_up * (1 - math.cos(th_c))
-    # Cone from (x1, r1) back up to r = Rc at angle th_c:
-    L_cone_c = (Rc - r1) / math.tan(th_c)
-    x0 = x1 - L_cone_c                       # end of cylinder / start of cone
+    # Cylinder -> cone shoulder arc: centre at (x0, Rc - R_conv), tangent to cone at (x0_end, r0_end):
+    r0_end = Rc - R_conv * (1 - math.cos(th_c))
+    if r0_end < r1:
+        r_max_over_rt = (Rc - r1) / (1 - math.cos(th_c)) / Rt
+        raise ValueError(
+            f"R_conv_over_Rt = {R_conv/Rt:.2f} exceeds geometric limit {r_max_over_rt:.2f} "
+            f"(shoulder arc overlaps upstream throat arc)"
+        )
+    # Straight cone from (x0_end, r0_end) down to (x1, r1) at angle th_c:
+    L_cone_c = (r0_end - r1) / math.tan(th_c)
+    x0_end = x1 - L_cone_c
+    x0 = x0_end - R_conv * math.sin(th_c)    # end of cylinder / start of shoulder arc
     # Downstream arc: centre at (0, Rt + R_dn). Ends at N, where its tangent is at th_n:
     xN, rN = R_dn * math.sin(th_n), Rt + R_dn * (1 - math.cos(th_n))
     # Exit point E:
@@ -110,12 +135,19 @@ def build_contour(eng, m, cfg=ei):
         raise ValueError(f"Bell control point out of order: N {xN*1e3:.2f}, "
                          f"Q {xQ*1e3:.2f}, E {xE*1e3:.2f} mm from throat")
 
-    # --- convergent volume (cone + upstream arc) by numerical integration ---
-    xs = np.linspace(x0, 0, 2000)
-    rs = np.where(xs < x1,
-                  Rc - (xs - x0) * math.tan(th_c),
-                  (Rt + R_up) - np.sqrt(np.clip(R_up**2 - xs**2, 0, None)))
-    V_conv = np.trapezoid(math.pi * rs**2, xs)
+    # --- convergent volume (shoulder arc + cone + upstream arc) by segment integration ---
+    V_conv = 0.0
+    if R_conv > 0:
+        xs_s = np.linspace(x0, x0_end, 1000)
+        rs_s = (Rc - R_conv) + np.sqrt(np.clip(R_conv**2 - (xs_s - x0)**2, 0, None))
+        V_conv += float(np.trapezoid(math.pi * rs_s**2, xs_s))
+    if L_cone_c > 0:
+        # Exact frustum volume of the straight converging cone
+        V_conv += math.pi * L_cone_c / 3.0 * (r0_end**2 + r0_end * r1 + r1**2)
+    xs_u = np.linspace(x1, 0.0, 1000)
+    rs_u = (Rt + R_up) - np.sqrt(np.clip(R_up**2 - xs_u**2, 0, None))
+    V_conv += float(np.trapezoid(math.pi * rs_u**2, xs_u))
+
     L_cyl = (eng["Vc"] - V_conv) / eng["Ac"]
     if L_cyl <= 0:
         raise ValueError(f"L* too small: convergent section alone exceeds L*·At "
@@ -123,7 +155,8 @@ def build_contour(eng, m, cfg=ei):
 
     # --- shift so x = 0 at injector face ---
     x_t = L_cyl - x0
-    x0, x1, xN, xQ, xE = x0 + x_t, x1 + x_t, xN + x_t, xQ + x_t, xE + x_t
+    x0, x0_end, x1 = x0 + x_t, x0_end + x_t, x1 + x_t
+    xN, xQ, xE = xN + x_t, xQ + x_t, xE + x_t
 
     def bell_r(xq):
         """r on the Bezier at axial position xq."""
@@ -133,21 +166,29 @@ def build_contour(eng, m, cfg=ei):
     # --- sample: uniform in x, nearest station snapped onto the throat exactly ---
     x = np.linspace(0, xE, m)
     x[np.argmin(np.abs(x - x_t))] = x_t
-    r = np.piecewise(x,
-        [x <= x0,
-         (x > x0) & (x <= x1),
-         (x > x1) & (x <= x_t),
-         (x > x_t) & (x <= xN),
-         x > xN],
-        [lambda x: Rc,
-         lambda x: Rc - (x - x0) * math.tan(th_c),
-         lambda x: (Rt + R_up) - np.sqrt(R_up**2 - (x - x_t)**2),
-         lambda x: (Rt + R_dn) - np.sqrt(R_dn**2 - (x - x_t)**2),
-         bell_r])
+    conds = [x <= x0]
+    funcs = [lambda u: Rc]
+    if R_conv > 0:
+        conds.append((x > x0) & (x <= x0_end))
+        funcs.append(lambda u: (Rc - R_conv) + np.sqrt(np.clip(R_conv**2 - (u - x0)**2, 0, None)))
+    conds.extend([
+        (x > x0_end) & (x <= x1),
+        (x > x1) & (x <= x_t),
+        (x > x_t) & (x <= xN),
+        x > xN,
+    ])
+    funcs.extend([
+        lambda u: r0_end - (u - x0_end) * math.tan(th_c),
+        lambda u: (Rt + R_up) - np.sqrt(R_up**2 - (u - x_t)**2),
+        lambda u: (Rt + R_dn) - np.sqrt(R_dn**2 - (u - x_t)**2),
+        bell_r,
+    ])
+    r = np.piecewise(x, conds, funcs)
 
     dims = dict(Rc=Rc, Rt=Rt, Re=Re, eps=eps, L_cyl=L_cyl, L_cone_c=L_cone_c,
-                R_up=R_up, R_dn=R_dn, x_t=x_t, L_total=xE, L_bell=xE - x_t,
+                R_conv=R_conv, R_up=R_up, R_dn=R_dn, x_t=x_t, L_total=xE, L_bell=xE - x_t,
                 theta_conv_deg=cfg.theta_conv_deg, bell_percent=cfg.bell_percent,
                 theta_n_deg=math.degrees(th_n), theta_e_deg=math.degrees(th_e),
-                x0=x0, x1=x1, r1=r1, N=(xN, rN), Q=(xQ, rQ), E=(xE, rE))
+                x0=x0, x0_end=x0_end, r0_end=r0_end, x1=x1, r1=r1,
+                N=(xN, rN), Q=(xQ, rQ), E=(xE, rE))
     return x, r, dims

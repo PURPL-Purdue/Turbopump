@@ -1,0 +1,74 @@
+name: rough_wall_design
+mode: channel
+saved: '2026-12-05 15:05:56'
+git: 79f2351+dirty
+note: 'same as baseline except with rough walls. accounting for he heat transfer due
+  rough walls leads to less pressure drops, since the channels can be bigger. '
+changed_from_regen_yaml:
+- - jacket.rough_gnielinski
+  - false
+  - true
+x_t: 0.25246363038369
+T_limit: 750.0
+limit_name: target
+T_wl_limit: 750
+p_crit_Pa: 4762000.0
+title: Channel sizing - 65 ch, w 1.50 mm, T_wg target 750 K
+N: 65
+design_check:
+- name: T_wg max (target)
+  value: 750.0012632332727
+  unit: K
+  op: <=
+  limit: 750.0
+  margin: -0.001263233272652542
+  where: x 260 mm
+  fmt: .0f
+- name: T_wl max (coking)
+  value: 694.7476855280996
+  unit: K
+  op: <=
+  limit: 750.0
+  margin: 55.25231447190038
+  where: x 263 mm
+  fmt: .0f
+- name: p_out above critical
+  value: 769.2214916306659
+  unit: psi
+  op: '>='
+  limit: 690.6694359194519
+  margin: 78.55205571121405
+  where: injector end
+  fmt: .0f
+- name: p_out above chamber p0
+  value: 769.2214916306659
+  unit: psi
+  op: '>='
+  limit: 440.0
+  margin: 329.2214916306659
+  where: no injector dp included
+  fmt: .0f
+- name: land min
+  value: 0.8058624080193124
+  unit: mm
+  op: '>='
+  limit: 0.8
+  margin: 0.005862408019312371
+  where: x 252 mm (throat)
+  fmt: .2f
+- name: coolant dp
+  value: 27.77850836933403
+  unit: psi
+  op: null
+  limit: null
+  margin: null
+  where: ''
+  fmt: .0f
+- name: coolant T_out
+  value: 415.4905425524114
+  unit: K
+  op: null
+  limit: null
+  margin: null
+  where: ''
+  fmt: .0f

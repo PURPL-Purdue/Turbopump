@@ -1,0 +1,300 @@
+# Monte Carlo Uncertainty Quantification (UQ) configuration for Regen_code.
+#
+# Nominal baseline values are pulled automatically from `baseline.config_file`
+# (default: regen.yaml) and `baseline.geometry_file` (fixed manufactured contour
+# and channel schedule). Edit, rename, disable, or add variables freely here
+# without touching Python.
+#
+# Run:
+#   python studies/monte_carlo.py
+#   python studies/monte_carlo.py --samples 5000 --no-show
+#   python studies/monte_carlo.py --groups manufacturing test_stand
+#   python studies/monte_carlo.py --verify-cea 25
+
+run:
+  samples: 5000            # 2000 for quick checks; 5000-10000 for smooth P99 tails
+  sampler: lhs             # lhs (Latin Hypercube, recommended) or random
+  seed: 42
+  workers: auto            # integer or 'auto' (uses all logical CPU cores)
+  out_dir: output/monte_carlo
+
+baseline:
+  config_file: regen.yaml
+  # Frozen hardware channel schedule matching config_file's contour.
+  # Set to null to auto-size once via channel_solver from config_file.
+  geometry_file: cases/baseline/channel_geometry.csv
+
+# Pre-tabulated CEA grid over (Pc, O/F) for fast fixed-throat interpolation.
+# Automatically spans all sampled (Pc, O/F) draws with padding (no extrapolation).
+cea_table:
+  n_pc: 5                  # grid points in chamber pressure
+  n_of: 9                  # grid points in O/F (cubic spline in both axes)
+  pad_frac: 0.05           # extra margin outside min/max sampled draws
+  # Scale gas temperatures by (c_star_eff / c_star_eff_nom)^2 when c_star_eff
+  # varies on a fixed throat (matches Regen_code exactly at nominal, and gives
+  # the physical sign: higher combustion efficiency -> hotter gas).
+  scale_T_with_cstar_eff: true
+
+# Pass/fail redlines evaluated on every trial.
+limits:
+  T_wg_max_K: 850.0        # GRCop-42 hot-wall ceiling (practical cap 922 K)
+  T_wl_max_K: 750.0        # Cu-catalyzed IPA coking limit (675 K reusable)
+  p_out_min_psi: 691.0     # IPA critical pressure Pc = 4.762 MPa (supercritical floor)
+  p_out_rec_psi: 725.0     # Recommended supercritical buffer (5.0 MPa, P/Pc ~ 1.05)
+
+# ============================================================================
+# UNCERTAIN VARIABLES
+# ============================================================================
+# Supported targets:
+#   jacket.<key>           e.g. jacket.t_w_mm, jacket.k_wall_W_mK,
+#                               jacket.p_l_in_psi, jacket.T_l_in_K,
+#                               jacket.eps_rough_mm, jacket.hg_margin
+#   engine.<key>           e.g. engine.p0_psi, engine.OF, engine.c_star_eff
+#   chan.w_mm              channel width w(x) [mm]
+#   chan.h_mm              channel height h(x) [mm]
+#   flow.maldistribution   multiplier on per-channel coolant mass flow [-]
+#   model.hl_mult          multiplier on baseline coolant correlation / HTD [-]
+#   model.rough_htc_credit fractional rough-Gnielinski HTC credit in [0, 1]
+#                          (0 = smooth / no thermal credit; 1 = full rough Gnielinski)
+#   coolant.rho_scale      multiplier on IPA density rho(T) [-]
+#   coolant.cp_scale       multiplier on IPA specific heat cp(T) and h(T) [-]
+#   coolant.k_scale        multiplier on IPA thermal conductivity k(T) [-]
+#   coolant.mu_scale       uniform multiplier on IPA viscosity mu(T) at all T [-]
+#   coolant.mu_cold_scale  multiplier on validated liquid mu(T <= 390 K) [-]
+#   coolant.mu_hot_scale   multiplier on extrapolated Chung mu(T >= 430 K) [-]
+#   post.dp_manifold_psi   added inlet+outlet manifold pressure drop [psi]
+#
+# Modes:
+#   offset                 value = nominal_from_yaml + draw
+#   scale                  value = nominal_from_yaml * draw
+#   absolute               value = draw  (ignores yaml nominal; overrides it)
+#
+# Distributions:
+#   normal                 mean (default 0 for offset, 1 for scale), plus either
+#                          `std` or `plus_minus_3sigma` (std = plus_minus_3sigma / 3)
+#   uniform                low, high
+#   triangular             low, mode_val, high
+#   lognormal              median, gsd (geometric std dev > 1)
+# Optional `clip: [lo, hi]` clamps the raw draw before applying mode.
+
+variables:
+  # --- A. L-PBF Manufacturing & Material ---
+  wall_thickness:
+    label: "Hot-wall thickness t_w [mm]"
+    target: jacket.t_w_mm
+    group: manufacturing
+    enabled: true
+    mode: offset
+    dist: normal
+    mean: 0.0
+    plus_minus_3sigma: 0.10     # ±0.10 mm L-PBF thin-wall tolerance
+    clip: [-0.20, 0.20]
+
+  channel_width_bias:
+    label: "Channel width bias Δw [mm]"
+    target: chan.w_mm
+    group: manufacturing
+    enabled: true
+    mode: offset
+    dist: triangular
+    low: -0.12                  # powder adhesion / side shrinkage
+    mode_val: -0.03
+    high: 0.04
+
+  channel_height_bias:
+    label: "Channel height dross Δh [mm]"
+    target: chan.h_mm
+    group: manufacturing
+    enabled: true
+    mode: offset
+    dist: triangular
+    low: -0.15                  # overhanging roof dross shrinks channel height
+    mode_val: -0.04
+    high: 0.03
+
+  channel_roughness:
+    label: "Channel roughness k_s [mm]"
+    target: jacket.eps_rough_mm
+    group: manufacturing
+    enabled: true
+    mode: absolute
+    dist: triangular
+    low: 0.04                   # partially smoothed / good print
+    mode_val: 0.09              # Blong (2024) printed Cu ~0.089 mm
+    high: 0.15                  # rough as-printed L-PBF upper tail
+
+  wall_conductivity:
+    label: "GRCop-42 k_w [scale]"
+    target: jacket.k_wall_W_mK
+    group: manufacturing
+    enabled: true
+    mode: scale
+    dist: normal
+    mean: 1.0
+    plus_minus_3sigma: 0.08     # ±8% lot-to-lot HIP + temperature scatter
+    clip: [0.85, 1.15]
+
+  # --- B. Test Stand, Feed System & Manifold ---
+  chamber_pressure:
+    label: "Chamber pressure Pc [psi]"
+    target: engine.p0_psi
+    group: test_stand
+    enabled: true
+    mode: offset
+    dist: normal
+    mean: 0.0
+    plus_minus_3sigma: 15.0     # ±15 psi run-to-run dispersion
+    clip: [-35.0, 35.0]
+
+  mixture_ratio:
+    label: "Mixture ratio O/F"
+    target: engine.OF
+    group: test_stand
+    enabled: true
+    mode: offset
+    dist: normal
+    mean: 0.0
+    plus_minus_3sigma: 0.06     # ±0.06 O/F feed balance dispersion
+    clip: [-0.15, 0.15]
+
+  c_star_eff:
+    label: "Combustion c* efficiency"
+    target: engine.c_star_eff
+    group: test_stand
+    enabled: true
+    mode: offset
+    dist: normal
+    mean: 0.0
+    plus_minus_3sigma: 0.03     # ±3% injector atomization scatter
+    clip: [-0.07, 0.07]
+
+  coolant_inlet_pressure:
+    label: "Coolant inlet p_in [psi]"
+    target: jacket.p_l_in_psi
+    group: test_stand
+    enabled: true
+    mode: offset
+    dist: normal
+    mean: 0.0
+    plus_minus_3sigma: 20.0     # ±20 psi pump discharge / line tolerance
+    clip: [-50.0, 50.0]
+
+  coolant_inlet_temp:
+    label: "Coolant inlet T_in [K]"
+    target: jacket.T_l_in_K
+    group: test_stand
+    enabled: true
+    mode: absolute
+    dist: triangular
+    low: 286.0                  # cool July UK morning (~13 C)
+    mode_val: 298.0             # typical summer test day (~25 C)
+    high: 311.0                 # hot sun-baked Indiana afternoon tank (~38 C)
+
+  channel_maldistribution:
+    label: "Channel flow maldist. [scale]"
+    target: flow.maldistribution
+    group: test_stand
+    enabled: true
+    mode: absolute
+    dist: triangular
+    low: 0.85                   # worst starved channel in 65-ch ring (-15%)
+    mode_val: 1.00
+    high: 1.08
+
+  manifold_dp:
+    label: "Manifold + turns Δp [psi]"
+    target: post.dp_manifold_psi
+    group: test_stand
+    enabled: true
+    mode: absolute
+    dist: uniform
+    low: 15.0                   # Regen_Design_Strategy_and_Physics_Notes §4.1
+    high: 35.0
+
+  # --- C. Model / Physics Correlation Uncertainty (Epistemic) ---
+  gas_htc_mult:
+    label: "Gas-side Bartz h_g [mult]"
+    target: jacket.hg_margin
+    group: model
+    enabled: true
+    mode: absolute              # replaces regen.yaml's fixed 1.3x deterministic margin
+    dist: triangular
+    low: 0.95                   # Bartz lower scatter (honed inner wall)
+    mode_val: 1.15              # honed wall + mild streak
+    high: 1.35                  # conservative Bartz + streak envelope
+
+  coolant_htc_mult:
+    label: "Coolant HTC corr./HTD [mult]"
+    target: model.hl_mult
+    group: model
+    enabled: true
+    mode: absolute              # pure baseline correlation + supercritical near-Tpc HTD scatter
+    dist: triangular
+    low: 0.80                   # asymmetric low tail for near-Tpc HTD penalty
+    mode_val: 1.00
+    high: 1.15
+
+  rough_htc_credit:
+    label: "Rough-wall HTC credit α_r"
+    target: model.rough_htc_credit
+    group: model
+    enabled: true               # set false for conservative smooth-thermal / rough-dp check (α_r = 0)
+    mode: absolute              # blends h_smooth -> h_rough(k_s/D_h): 0 = smooth, 1 = full rough Gnielinski
+    dist: triangular
+    low: 0.0                    # conservative lower bound (zero roughness thermal credit)
+    mode_val: 0.55              # realistic AM saturation below full rough-Gnielinski (Stimpson 2016)
+    high: 1.0                   # full rough-Gnielinski upper bound
+
+  # --- D. IPA Coolant Property Uncertainty (ipa_gemini.py documented bounds) ---
+  coolant_rho:
+    label: "IPA density ρ [scale]"
+    target: coolant.rho_scale
+    group: coolant_props
+    enabled: true
+    mode: absolute
+    dist: triangular
+    low: 0.95                   # VT-PR-MC runs ~5-6% low vs Scalabrin (2009) at 450-505 K
+    mode_val: 1.02
+    high: 1.08
+
+  coolant_cp:
+    label: "IPA specific heat cp [scale]"
+    target: coolant.cp_scale
+    group: coolant_props
+    enabled: true
+    mode: absolute
+    dist: triangular
+    low: 0.82                   # VT-PR-MC runs +12-21% high vs Yang (2026) at 480-500 K
+    mode_val: 0.94
+    high: 1.05
+
+  coolant_k:
+    label: "IPA conductivity k [scale]"
+    target: coolant.k_scale
+    group: coolant_props
+    enabled: true
+    mode: absolute
+    dist: uniform
+    low: 0.85                   # Stiel-Thodos polar k unvalidated above 350 K
+    high: 1.15
+
+  coolant_mu_cold:
+    label: "IPA μ cold (<390 K) [scale]"
+    target: coolant.mu_cold_scale
+    group: coolant_props
+    enabled: true
+    mode: absolute
+    dist: normal
+    mean: 1.0
+    plus_minus_3sigma: 0.03     # DIPPR+Lucas matches Pang (2007)/Kerscher (2024) to -2.3%/+1.4%
+    clip: [0.95, 1.05]
+
+  coolant_mu_hot:
+    label: "IPA μ hot (>430 K) [scale]"
+    target: coolant.mu_hot_scale
+    group: coolant_props
+    enabled: true
+    mode: absolute
+    dist: uniform
+    low: 0.80                   # Extrapolated Chung dense-fluid viscosity (wall-side T_wl)
+    high: 1.20

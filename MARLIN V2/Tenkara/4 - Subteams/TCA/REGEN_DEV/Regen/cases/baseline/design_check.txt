@@ -1,0 +1,9 @@
+--- Design check ---   (margin = how far inside the limit; negative = over)
+  check                              limit      baseline margin        where
+  T_wg max (target)               <= 750 K         788 K    -38 FAIL   x 251 mm
+  T_wl max (coking)               <= 750 K         732 K    +18   ok   x 319 mm
+  p_out above critical          >= 691 psi       745 psi    +55   ok   injector end
+  p_out above chamber p0        >= 440 psi       745 psi   +305   ok   no injector dp included
+  land min                      >= 0.80 mm       0.81 mm  +0.01   ok   x 252 mm (throat)
+  coolant dp                                      52 psi               
+  coolant T_out                                    410 K               

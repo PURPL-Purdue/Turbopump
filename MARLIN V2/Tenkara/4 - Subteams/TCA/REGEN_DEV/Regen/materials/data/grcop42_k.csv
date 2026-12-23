@@ -1,0 +1,16 @@
+# GRCop-42 (LPBF + HIP) thermal conductivity k(T) [W/(m*K)]
+# Source: GRCop42_LPBF_HIP_Master_Properties.csv (k_MSFC_W_mK), extracted from
+# exact PDF vector Bezier knots in Gradl, Protz, Ellis & Greene (NASA IAC 2019,
+# NTRS 20190033380, Slides 5 & 7, SLM GRCop-42 HIP).
+# Note: NASA laser flash data stop at 705 C (978.15 K, 258.1 W/m*K); the 800 C
+# (1073.15 K, 245.0 W/m*K) point is linearly extrapolated from the 600->705 C slope.
+T_K,k_W_mK
+293.15,275.1
+373.15,276.1
+473.15,278.1
+573.15,280.1
+673.15,281.1
+773.15,279.1
+873.15,272.1
+973.15,258.8
+1073.15,245.0

@@ -1,0 +1,6 @@
+# Design app (app.py) settings. Streamlit reads this when run from this folder.
+[client]
+toolbarMode = "viewer"     # hides Deploy (would publish to Streamlit Cloud) and the developer menu
+
+[browser]
+gatherUsageStats = false
