@@ -33,13 +33,10 @@ OF_TRIM_PERCENTILES = (0, 98)   # O/F lines span only this percentile band of th
 # Stiffness lines and mask
 STIFF_STEP = 0.1             # spacing between stiffness lines
 STIFF_THRESHOLD = 0.2        # region below this gets the red hatching and a solid red line
-
 DEFAULT_LAYERS = ("mdot", "Pc", "OF")
 
-def load_field(path: Path) -> np.ndarray:
-    field = np.load(path, allow_pickle=False)
-    if field.ndim != 3:
-        raise ValueError(f"{path.name}: expected shape (layers, N, N), got {field.shape}")
+def load_field(path: Path):
+    field = np.load(path)
     return field
 
 def style(ax, title):

@@ -2,12 +2,12 @@ import numpy as np
 from pint import Quantity as Q_
 from pathlib import Path
 from scipy.interpolate import RegularGridInterpolator
-from GG_Tenkara_Function_Single import solve_GasGen_state
+from GG_Tenkara_Single import solve_GasGen_state
 
 # Global field parameters
-P_MIN = Q_(100.0, 'psi')
+P_MIN = Q_(0.0, 'psi')
 P_MAX = Q_(1000.0, 'psi')
-NUM_POINTS = 91
+NUM_POINTS = 101
 P_AXIS = np.linspace(P_MIN, P_MAX, NUM_POINTS)
 VALID_INSERTS = ["0", "7", "15", "20", "25", "30", "33", "40", "45"]
 
@@ -20,8 +20,8 @@ def check_insert(insert_id: str):
 
 def field_path(insert_id: str) -> Path:
     """Return the path for saved npy field."""
-    name = f"GasGen_Field_{insert_id.replace('%', 'pct')}.npy"
-    return Path(__file__).with_name(name)
+    name = f"GasGen_State_Field_{insert_id}.npy"
+    return Path(__file__).resolve().parent.parent/"Outputs"/name
 
 def get_field(insert_id: str) -> np.ndarray:
     """Return the field for an insert: cache -> npy -> generate and save."""
@@ -137,29 +137,43 @@ def get_GasGen_Mdot_separate(P_ox: Q_, P_fu: Q_, insert_id: str) -> dict[str, Q_
 
     return {"OX Mdot": mdot_ox, "FU Mdot": mdot_fu}
 
+def gg_tenkara(P_ox: Q_, P_fu: Q_, insert_id: str) -> dict[str, Q_]:
+    """Look up Tenkara state for the given feed pressures and insert.
+    Returns pint quantities for Ox mdot & Fu mdot (lb/s), Pc (psi)."""
+
+    check_insert(insert_id)
+    if not (P_MIN <= P_ox <= P_MAX and P_MIN <= P_fu <= P_MAX):
+        raise ValueError("Gas Generator feed pressure values are out of bounds.")
+    
+    field = get_field(insert_id)
+    interp_Mdot, interp_Pc, interp_OF = interpolation_functions(field)
+
+    total_mdot = Q_(interp_Mdot([P_ox.m, P_fu.m]).item(), 'lb/s')
+    total_OF = Q_(interp_OF([P_ox.m, P_fu.m]).item(), 'dimensionless')
+    Pc = Q_(interp_Pc([P_ox.m, P_fu.m]).item(), 'psi')
+    mdot_ox = total_mdot * total_OF / (1 + total_OF)
+    mdot_fu = total_mdot / (1 + total_OF)
+
+    return {"mdot_o_gg": mdot_ox, "mdot_f_gg": mdot_fu, "pc_gg": Pc}
+
 def main():
-    # # Generate field for all inserts
-    # for insert in VALID_INSERTS:
-    #     print(f"Generating field for insert: {insert}")
-    #     out = get_GasGen_state(Q_(525, 'psi'), Q_(525, 'psi'), insert)
-    #     print(f"Total Mdot: {out["Mdot"].to('lb/s'):.4f~P}")
-    #     print(f"Chamber Pressure: {out["Pc"].to('psi'):.4f~P}")
-    #     print(f"OF Ratio: {out["OF"]:.4f~P}")
+    # Generate field for all inserts
+    for insert in VALID_INSERTS:
+        print(f"Generating field for insert: {insert}")
+        out = gg_tenkara(Q_(525, 'psi'), Q_(525, 'psi'), insert)
+        print(f"OX Mdot: {out["mdot_o_gg"].to('lb/s'):.4f~P}")
+        print(f"FU Mdot: {out["mdot_f_gg"].to('lb/s'):.4f~P}")
+        print(f"Chamber Pressure: {out["pc_gg"].to('psi'):.4f~P}")
 
-    # Test Case
-    P_fu = Q_(584, 'psi')
-    P_ox = Q_(606, 'psi')
-    insert_id = '15'
+    # # Test Case
+    # P_ox = Q_(606, 'psi')
+    # P_fu = Q_(584, 'psi')
+    # insert_id = '15'
 
-    out = get_GasGen_state(P_ox, P_fu, insert_id)
-    print(f"Total Mdot: {out["Mdot"].to('kg/s'):.4f~P}")
-    print(f"Chamber Pressure: {out["Pc"].to('psi'):.2f~P}")
-    print(f"OF Ratio: {out["OF"]:.4f~P}")
-
-    # out2 = solve_GasGen_state(P_ox, P_fu, insert_id)
-    # print(f"Total Mdot: {out2["Mdot"].to('kg/s'):.4f~P}")
-    # print(f"Chamber Pressure: {out2["Pc"].to('psi'):.2f~P}")
-    # print(f"OF Ratio: {out2["OF"]:.4f~P}")
+    # out = get_GasGen_state(P_ox, P_fu, insert_id)
+    # print(f"Total Mdot: {out["Mdot"].to('kg/s'):.4f~P}")
+    # print(f"Chamber Pressure: {out["Pc"].to('psi'):.2f~P}")
+    # print(f"OF Ratio: {out["OF"]:.4f~P}")
 
 if __name__ == "__main__":
     main()

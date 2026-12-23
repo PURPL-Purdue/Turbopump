@@ -34,7 +34,7 @@ def solve_GasGen_state(P_ox: Q_, P_fu: Q_, insert_id: str) -> dict[str, Q_]:
     """Calculates Gas Generator Total State
  
     Inputs: OX and FU feed pressures (pint), insert id (str).
-    Outputs: Total Mdot, Pc, OF (str) (pint).
+    Outputs: Total Mdot, Pc, OF [(str), (pint)].
  
     Method:
       Guess a chamber pressure, compute the mass flows that result from that dP,
