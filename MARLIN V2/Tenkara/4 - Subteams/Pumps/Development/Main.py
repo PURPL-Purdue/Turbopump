@@ -242,4 +242,4 @@ def MakeDesign(propellant: Propellant):
 
 if __name__ == "__main__":
 	MakeDesign(Propellant.LOX)
-	#MakeDesign(Propellant.IPA)
+	MakeDesign(Propellant.IPA)
