@@ -13,17 +13,22 @@ from plotly import graph_objects as go
 
 T_WATER = Q_(1, 'degC')
 P_INLET = Q_(1, 'atm')
+g = Q_(9.81, 'm/s^2')
 
 def PlotWaterTest(pump: Pump, rho_water: Q_, p_vapor_water: Q_, res: int=100) -> go.Figure:
 	speed_sweep: Q_ = np.linspace(0, 1, res) * pump.DP.N_shaft
 	flow_sweep: Q_ = np.linspace(0, 1, res) * pump.DesignFlowRate
 
-	# Find max flow rate at 2.2 kW
+	# Find max flow rate and head rise at 2.2 kW
 	for speed,flow in zip(speed_sweep,flow_sweep):
 		power_loop = Pump1D.GetPowerConsumption(pump, flow, speed, rho=rho_water).to('kW')
 		if (power_loop - Q_(2.2, 'kW') <= Q_(5, "W")):
 			max_flow = flow
+			max_head = Pump1D.GetActualHeadRise(pump, flow, speed)
+			max_discharge_press = P_INLET + rho_water * g * max_head
 	print(f"Max {pump.Propellant.name} flow rate (at 2.2 kW): {max_flow.to("L/second"):.2f}")
+	print(f"Max {pump.Propellant.name} head rise (at 2.2 kW): {max_head.to("m"):.2f}")
+	print(f"Max {pump.Propellant.name} discharge pressure (at 2.2 kW): {max_discharge_press.to("bar"):.2f}")
 
 	power_sweep = Pump1D.GetPowerConsumption(pump, flow_sweep, speed_sweep, rho=rho_water).to('kW')
 	NPSH_r_sweep = Pump1D.GetInducerlessNPSH_r(pump, Q_flow=flow_sweep, N_speed=speed_sweep).to('m')
@@ -63,8 +68,8 @@ if __name__ == '__main__':
 	rho_water = Q_(CP.PropsSI('D', 'T', T, 'P', P_INLET.to('Pa').m, 'Water'), 'kg/m^3')
 	p_vapor_water = Q_(CP.PropsSI('P', 'T', T, 'Q', 0, 'Water'), 'Pa')
 
-	IPApump = Main.CreatePump(Main.Propellant.IPA)
-	PlotWaterTest(IPApump, rho_water, p_vapor_water).show()
-
 	LOXpump = Main.CreatePump(Main.Propellant.LOX)
 	PlotWaterTest(LOXpump, rho_water, p_vapor_water).show()
+
+	IPApump = Main.CreatePump(Main.Propellant.IPA)
+	PlotWaterTest(IPApump, rho_water, p_vapor_water).show()
