@@ -49,10 +49,10 @@ def generate_field(insert_id: str) -> np.ndarray:
     field = np.full((3, NUM_POINTS, NUM_POINTS), np.nan)
 
     for row, p_ox in enumerate(P_AXIS):
-        print(f"Row {row+1}/{NUM_POINTS}")
+        print(f"\nRow {row+1}/{NUM_POINTS} Column", end=" ", flush=True)
         for col, p_fu in enumerate(P_AXIS):
             if col % 10 == 0:
-                print(f"Column {col+1}/{NUM_POINTS}")
+                print(f"{col+1}/{NUM_POINTS}", end=" ", flush=True)
             state = solve_GasGen_state(Q_(p_ox, 'psi'), Q_(p_fu, 'psi'), insert_id)
             field[:, row, col] = (state["Mdot"].to('lb/s').m, state["Pc"].to('psi').m, state["OF"].to('dimensionless').m)
 
@@ -157,23 +157,23 @@ def gg_tenkara(P_ox: Q_, P_fu: Q_, insert_id: str) -> dict[str, Q_]:
     return {"mdot_o_gg": mdot_ox, "mdot_f_gg": mdot_fu, "pc_gg": Pc}
 
 def main():
-    # # Generate field for all inserts
-    # for insert in VALID_INSERTS:
-    #     print(f"Generating field for insert: {insert}")
-    #     out = gg_tenkara(Q_(618, 'psi'), Q_(727, 'psi'), insert)
-    #     print(f"OX Mdot: {out["mdot_o_gg"].to('lb/s'):.4f~P}")
-    #     print(f"FU Mdot: {out["mdot_f_gg"].to('lb/s'):.4f~P}")
-    #     print(f"Chamber Pressure: {out["pc_gg"].to('psi'):.4f~P}")
+    # Generate field for all inserts
+    for insert in VALID_INSERTS:
+        print(f"Generating field for insert: {insert}")
+        out = gg_tenkara(Q_(617, 'psi'), Q_(727, 'psi'), insert)
+        print(f"OX Mdot: {out["mdot_o_gg"].to('lb/s'):.4f~P}")
+        print(f"FU Mdot: {out["mdot_f_gg"].to('lb/s'):.4f~P}")
+        print(f"Chamber Pressure: {out["pc_gg"].to('psi'):.4f~P}")
 
-    # Test Case
-    P_ox = Q_(617, 'psi')
-    P_fu = Q_(726, 'psi')
-    insert_id = '15'
+    # # Test Case
+    # P_ox = Q_(617, 'psi')
+    # P_fu = Q_(726, 'psi')
+    # insert_id = '15'
 
-    out = gg_tenkara(P_ox, P_fu, insert_id)
-    print(f"OX Mdot: {out["mdot_o_gg"].to('lb/s'):.4f~P}")
-    print(f"FU Mdot: {out["mdot_f_gg"].to('lb/s'):.4f~P}")
-    print(f"Chamber Pressure: {out["pc_gg"].to('psi'):.4f~P}")
+    # out = gg_tenkara(P_ox, P_fu, insert_id)
+    # print(f"OX Mdot: {out["mdot_o_gg"].to('lb/s'):.4f~P}")
+    # print(f"FU Mdot: {out["mdot_f_gg"].to('lb/s'):.4f~P}")
+    # print(f"Chamber Pressure: {out["pc_gg"].to('psi'):.4f~P}")
 
 if __name__ == "__main__":
     main()

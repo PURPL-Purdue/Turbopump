@@ -38,11 +38,11 @@ class hardware:
 
     # Line Parameters
     LOx_line_area = Q_(1.171E-05, 'm^2')        # LOx line cross-sectional area
-    LOx_line_K = Q_(3.3804, 'dimensionless')    # Estimated Darcy K-factor for TRBP assembly LOx line
+    LOx_line_K = Q_(3.385, 'dimensionless')    # Estimated Darcy K-factor for TRBP assembly LOx line
                                                 # Last updated: Dec 23rd, 2026 by Arvin Peng
 
     IPA_line_area = Q_(1.171E-05, 'm^2')        # IPA line cross-sectional area
-    IPA_line_K = Q_(5.0515, 'dimensionless')    # Estimated Darcy K-factor for TRBP assembly IPA line
+    IPA_line_K = Q_(5.038, 'dimensionless')    # Estimated Darcy K-factor for TRBP assembly IPA line
                                                 # Last updated: Dec 23rd, 2026 by Arvin Peng
 
     # Stator Parameters
