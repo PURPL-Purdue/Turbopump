@@ -36,6 +36,15 @@ class hardware:
     IPA_venturi_inlet_area = Q_(0.0001, 'm^2')      # Venturi inlet area
                                                     # Last updated: Nov 15th, 2026 by Arvin Peng
 
+    # Line Parameters
+    LOx_line_area = Q_(1.171E-05, 'm^2')        # LOx line cross-sectional area
+    LOx_line_K = Q_(3.3804, 'dimensionless')    # Estimated Darcy K-factor for TRBP assembly LOx line
+                                                # Last updated: Dec 23rd, 2026 by Arvin Peng
+
+    IPA_line_area = Q_(1.171E-05, 'm^2')        # IPA line cross-sectional area
+    IPA_line_K = Q_(5.0515, 'dimensionless')    # Estimated Darcy K-factor for TRBP assembly IPA line
+                                                # Last updated: Dec 23rd, 2026 by Arvin Peng
+
     # Stator Parameters
     Stator_Area = Q_(98, 'mm^2')   # Assumed to be the same as the throat area
                                     # Last updated: Sept 27th, 2026 by Miles Cohen

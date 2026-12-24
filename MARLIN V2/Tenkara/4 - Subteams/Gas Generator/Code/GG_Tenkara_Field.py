@@ -157,23 +157,23 @@ def gg_tenkara(P_ox: Q_, P_fu: Q_, insert_id: str) -> dict[str, Q_]:
     return {"mdot_o_gg": mdot_ox, "mdot_f_gg": mdot_fu, "pc_gg": Pc}
 
 def main():
-    # Generate field for all inserts
-    for insert in VALID_INSERTS:
-        print(f"Generating field for insert: {insert}")
-        out = gg_tenkara(Q_(525, 'psi'), Q_(525, 'psi'), insert)
-        print(f"OX Mdot: {out["mdot_o_gg"].to('lb/s'):.4f~P}")
-        print(f"FU Mdot: {out["mdot_f_gg"].to('lb/s'):.4f~P}")
-        print(f"Chamber Pressure: {out["pc_gg"].to('psi'):.4f~P}")
+    # # Generate field for all inserts
+    # for insert in VALID_INSERTS:
+    #     print(f"Generating field for insert: {insert}")
+    #     out = gg_tenkara(Q_(618, 'psi'), Q_(727, 'psi'), insert)
+    #     print(f"OX Mdot: {out["mdot_o_gg"].to('lb/s'):.4f~P}")
+    #     print(f"FU Mdot: {out["mdot_f_gg"].to('lb/s'):.4f~P}")
+    #     print(f"Chamber Pressure: {out["pc_gg"].to('psi'):.4f~P}")
 
-    # # Test Case
-    # P_ox = Q_(606, 'psi')
-    # P_fu = Q_(584, 'psi')
-    # insert_id = '15'
+    # Test Case
+    P_ox = Q_(617, 'psi')
+    P_fu = Q_(726, 'psi')
+    insert_id = '15'
 
-    # out = get_GasGen_state(P_ox, P_fu, insert_id)
-    # print(f"Total Mdot: {out["Mdot"].to('kg/s'):.4f~P}")
-    # print(f"Chamber Pressure: {out["Pc"].to('psi'):.2f~P}")
-    # print(f"OF Ratio: {out["OF"]:.4f~P}")
+    out = gg_tenkara(P_ox, P_fu, insert_id)
+    print(f"OX Mdot: {out["mdot_o_gg"].to('lb/s'):.4f~P}")
+    print(f"FU Mdot: {out["mdot_f_gg"].to('lb/s'):.4f~P}")
+    print(f"Chamber Pressure: {out["pc_gg"].to('psi'):.4f~P}")
 
 if __name__ == "__main__":
     main()

@@ -1,6 +1,6 @@
 """Plot a Gas Generator field .npy file as two contour plots:
 
-  1. Total mass flow rate (filled) with O/F ratio lines (black).
+  1. Total mass flow rate (filled) with OF ratio lines (black).
   2. Chamber pressure (filled) with minimum-stiffness lines (black), and red diagonal
      hatching over the region where minimum stiffness < STIFF_THRESHOLD.
 
@@ -18,11 +18,12 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 # Which .npy to plot. Set the path here (absolute, or relative to this script)
-NPY_PATH = "GasGen_Field_20pct.npy"
+NPY_PATH = "GasGen_State_Field_15.npy"
 
 # Must match the field generator (the .npy file does not store its pressure axis)
-P_MIN = 100.0    # psi
+P_MIN = 0.0    # psi
 P_MAX = 1000.0   # psi
+DEFAULT_LAYERS = ("mdot", "Pc", "OF")
 
 # O/F line spacing: OF_STEP_LOW up to OF_BREAK, then OF_STEP_HIGH above it
 OF_STEP_LOW = 0.2
@@ -33,7 +34,6 @@ OF_TRIM_PERCENTILES = (0, 98)   # O/F lines span only this percentile band of th
 # Stiffness lines and mask
 STIFF_STEP = 0.1             # spacing between stiffness lines
 STIFF_THRESHOLD = 0.2        # region below this gets the red hatching and a solid red line
-DEFAULT_LAYERS = ("mdot", "Pc", "OF")
 
 def load_field(path: Path):
     field = np.load(path)
