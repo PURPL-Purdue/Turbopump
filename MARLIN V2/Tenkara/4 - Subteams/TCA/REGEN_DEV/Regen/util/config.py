@@ -12,13 +12,18 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PATH = pathlib.Path(os.environ.get("REGEN_CONFIG", ROOT / "regen.yaml"))
 
+
+def load(path):
+    """(config dict, exact text, sha256 of the raw bytes) for a yaml file."""
+    raw = pathlib.Path(path).read_bytes()
+    text = raw.decode("utf-8")
+    return yaml.safe_load(text), text, hashlib.sha256(raw).hexdigest()
+
+
 # Keep the exact bytes that were loaded, so outputs can record what made them
 # (util/provenance.py). The hash is of the raw file, so it matches
 # `sha256sum regen.yaml` whatever the line endings are.
-_RAW = PATH.read_bytes()
-SHA256 = hashlib.sha256(_RAW).hexdigest()
-TEXT = _RAW.decode("utf-8")
-CFG = yaml.safe_load(TEXT)
+CFG, TEXT, SHA256 = load(PATH)
 
 engine = CFG["engine"]
 chamber = CFG["chamber"]

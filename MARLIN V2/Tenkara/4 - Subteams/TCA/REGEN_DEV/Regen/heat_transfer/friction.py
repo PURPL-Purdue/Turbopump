@@ -12,6 +12,16 @@ def konakov_smooth_darcy(Re):
     return (1.8 * math.log10(Re) - 1.5)**-2
 
 
+def filonenko_smooth_darcy(Re):
+    """
+    Darcy friction factor for turbulent flow in a smooth pipe, Filonenko (1954):
+        xi = (1.82 log10(Re) - 1.64)^-2
+    Used inside the Petukhov-Kirillov (1958) / Krasnoshchekov et al. (1967)
+    supercritical correlation (heat_transfer/coolant_side.py), not for pressure drop.
+    """
+    return (1.82 * math.log10(Re) - 1.64)**-2
+
+
 def friction_factor(Re, eD=0.0):
     """
     Fanning friction factor. Smooth wall (eD = 0), Eq. 6.37:

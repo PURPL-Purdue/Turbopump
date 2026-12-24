@@ -18,8 +18,8 @@ engine:
   F_target_lbf:       1500     # sea-level thrust target (reference only for now)
   p0_psi:             440      # chamber pressure
   pa_psi:             18.0     # design exit pressure
-  OF:                 1.5      # oxidizer / fuel mass ratio
-  m_dot_pump_max_kg_s: 2.0     # turbopump limit, per propellant
+  OF:                 1.0      # oxidizer / fuel mass ratio
+  m_dot_pump_max_kg_s: 1.9     # turbopump limit, per propellant
   c_star_eff:         0.875    # combustion / injector losses
   c_thrust_eff:       0.97     # divergence / boundary-layer losses
 
@@ -28,26 +28,33 @@ chamber:
   lstar_m:            1.3      # volume injector -> throat / At
 
 contour:
-  # Profile: cylinder -> cone -> arc -> THROAT -> arc -> Rao bell (quadratic Bezier)
+  # Profile: cylinder -> blend arc -> cone -> arc -> THROAT -> arc -> Rao bell (quadratic Bezier)
   theta_conv_deg:     30.0     # convergent cone half-angle
+  R_conv_over_Rt:     1.5      # cylinder -> cone shoulder fillet radius / Rt (Huzel & Huang / NASA SP-8087; 0 = sharp corner)
   R_up_over_Rt:       1.65     # upstream throat arc radius / Rt (Huzel & Huang)
   R_down_over_Rt:     0.382    # downstream throat arc radius / Rt (Rao)
   bell_percent:       80       # bell length as % of a 15 deg cone; 60, 80 or 90 (Rao angle tables)
-  stations:           100      # book: "at least 100 points to define the contour"
+  stations:           500      # book: "at least 100 points to define the contour"
 
 jacket:
   counterflow:        true     # coolant enters at the nozzle exit, leaves at the injector
   p_l_in_psi:         797      # coolant pressure entering the jacket
   T_l_in_K:           293      # coolant temperature entering the jacket
   t_w_mm:             1.0      # hot wall thickness, gas side to channel floor
-  k_wall_W_mK:        284      # wall conductivity ; 284 is for grcop42 pulled from blongs paper
-  T_wg_allow_K:       850      # Max allowable gas-side wall temperature
+  t_jacket_mm:        4.0      # outer closeout jacket thickness above channel top (CAD export and conduction_2d; not in the 1D march)
+  wall_material:      constant # wall k(T) model, materials/__init__.py MATERIALS (constant, grcop42, in718, in625); constant uses k_wall_W_mK below
+  k_wall_W_mK:        284      # wall conductivity when wall_material is constant; 284 is for grcop42 pulled from blongs paper
+  T_wg_allow_K:       750      # Max allowable gas-side wall temperature
+  T_wl_allow_K:       750      # Max coolant-side wall temperature (IPA coking on copper; PLAN.md locked decision). Design check + plot line only; null = no check
   land_min_mm:        0.8      # minimum land between channels, set by manufacturing
-  eps_rough_mm:       0.08      # wall roughness; 0 = smooth-wall fits (Eq. 6.37), >0 = Colebrook   (value of 0.08 mm is from Blongs paper for a 3d printed copper channel)
-  coolant:            ipa          # property module, coolant/__init__.py FLUIDS
-  coolant_htc:        gnielinski  # coolant-side correlation, heat_transfer/coolant_side.py CORRELATIONS
+  eps_rough_mm:       0.1       # wall roughness; 0 = smooth-wall fits (Eq. 6.37), >0 = Colebrook   (0.1 mm: conservative choice above Blongs 0.089 mm for a 3d printed copper channel)
+  coolant:            ipa_gemini          # property module, coolant/__init__.py FLUIDS (ipa, ipa_gemini)
+  coolant_htc:        gnielinski  # coolant-side correlation, heat_transfer/coolant_side.py CORRELATIONS (sieder_tate, gnielinski, krasnoshchekov)
   fin_conduction:     true    # true = lands and closeout act as fins (heat_transfer/fins.py, Blong 2024 Eqs. 21-27)
-  entrance_effects:   true    # true = h_l depends on distance from the coolant inlet (VDI G1 Eqs. 23, 28); false = fully developed
+  conduction_2d:      false   # true = 2D cross-section solid conduction (heat_transfer/conduction_2d.py) instead of 1D wall + fins (fin_conduction is then ignored); slower, ~10-30 s per run
+  entrance_effects:   false    # true = h_l depends on distance from the coolant inlet (VDI G1 Eqs. 23, 28); false = fully developed
+  rough_gnielinski:   false    # true = feed Colebrook rough Darcy xi (eps_rough/D_h) into Gnielinski instead of smooth Konakov (Might be nominal case. CHT predicts a much bigger increase in hl)
+  hg_margin:          1.3     # gas-side h_g multiplier (1.0 = nominal Bartz; e.g. 1.3 for explicit +30% thermal margin)
 
 # scripts/wall_temp_solver.py: you give the channels -> temperatures and pressure
 wall_temp_solver:
@@ -55,18 +62,18 @@ wall_temp_solver:
   # Or a channel geometry file (x_mm, r_mm, w_mm, h_mm + '# N_channels:' line), e.g.
   # output/channel_geometry.csv from the channel solver, copied and edited if you like.
   # It sets N, w(x) and h(x), and must match the current contour.
-  geometry_file:      null
+  geometry_file:      output/channel_geometry.csv
   N_channels:         36
   w_chan_mm:          2.0
-  h_chan_mm:          1.0
+  h_chan_mm:          1.5
 
 # scripts/channel_solver.py: you give w and a target T_wg -> channel height h(x)
 # Always writes output/channel_geometry.csv (input for the wall temp solver).
 channel_solver:
-  w_chan_mm:          1.0
+  w_chan_mm:          1.5
   N_channels:         null     # null = as many as fit at the throat with land >= land_min
   T_wg_target_K:      null     # null = use jacket.T_wg_allow_K
-  h_min_mm:           1.0     # height search range, manufacturing limits
-  h_max_mm:           8.0     # height search range, manufacturing limits. currently arbitrarely chosen
-  write_csv:          false    # write output/channel_heights.csv and NX point files
-  write_dxf:          false     # write output/contour.dxf: wall + channel floor (exact), channel top (spline)
+  h_min_mm:           1.5     # height search range, manufacturing limits
+  h_max_mm:           4.0     # upper height cap (AR <= 2.67 at h_min = 1.5 mm; lower expansion ratio & slimmer OD, validate in Fluent CHT)
+  max_expand_deg:     7.0     # max single-wall channel expansion angle along coolant flow (dh/ds <= tan(deg); classical diffuser rule of thumb, validate in CHT); null = off
+  write_dxf:          false     # write output/contour.dxf: wall + channel floor (exact), channel top + outer jacket (splines)

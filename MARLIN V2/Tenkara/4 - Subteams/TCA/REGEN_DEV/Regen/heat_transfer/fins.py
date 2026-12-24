@@ -59,7 +59,7 @@ def fin_factor(h_l, w, h, r, t_w, N, k_w, dx):
         r     hot-gas wall radius at the station [m]
         t_w   hot wall thickness [m]
         N     number of channels
-        k_w   wall conductivity [W/m-K]
+        k_w   wall conductivity [W/m-K] (evaluated at T_fin = 0.5*(T_wl + T_l) for k_w(T))
         dx    segment length [m] (Blong's dx; the march's ds). Cancels in phi.
     """
     w_fin = fin_width(r, t_w, h, N, w)

@@ -16,10 +16,10 @@ Where it goes:
                               that aren't on that list are left over from an
                               earlier run.
     contour.dxf               stamp in the DXF header (custom properties, not geometry)
-    channel_heights.csv       stamp as '#' comment lines above the column header
+    channel_geometry.csv      stamp as '#' comment lines above the column header
     plots                     stamp as a small footer line
-    .dat NX point files       nothing inline (NX reads every line as a point);
-                              covered by inputs_used.yaml
+    gas_bc_fluent.csv,        nothing inline (Fluent's profile reader); covered by
+    gas_bc_bartz.csv          inputs_used.yaml
 """
 import datetime
 import pathlib
@@ -30,6 +30,29 @@ from util import config as c
 
 _written = []      # files written by this run, for inputs_used.yaml
 _stamp = None
+_inputs_file = "output/inputs_used.yaml"   # where the exact inputs of these files are kept
+_source = None     # (config label, sha256) set by begin(); None = the yaml util/config loaded
+
+
+def begin(config_label, sha256, inputs_file, script):
+    """Start a new stamp for files written from a config that isn't the loaded regen.yaml
+    (the design app saving a case). config_label / inputs_file are repo-relative paths."""
+    global _stamp, _inputs_file, _source
+    _written.clear()
+    _source = (config_label, sha256)
+    _inputs_file = inputs_file
+    _stamp = None
+    stamp()["script"] = script
+
+
+def inputs_file():
+    """Repo-relative path of the file holding the exact inputs (for file headers)."""
+    return _inputs_file
+
+
+def written():
+    """Files recorded by this run so far."""
+    return list(_written)
 
 
 def _git_version():
@@ -45,10 +68,14 @@ def stamp():
     """The run's stamp as a dict (time, git, config, config_sha256, script)."""
     global _stamp
     if _stamp is None:
-        try:
-            cfg_path = c.PATH.resolve().relative_to(c.ROOT).as_posix()
-        except ValueError:
-            cfg_path = str(c.PATH.resolve())
+        if _source is not None:
+            cfg_path, sha = _source
+        else:
+            try:
+                cfg_path = c.PATH.resolve().relative_to(c.ROOT).as_posix()
+            except ValueError:
+                cfg_path = str(c.PATH.resolve())
+            sha = c.SHA256
         try:
             script = pathlib.Path(sys.argv[0]).resolve().relative_to(c.ROOT).as_posix()
         except (ValueError, OSError):
@@ -57,7 +84,7 @@ def stamp():
             time=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             git=_git_version(),
             config=cfg_path,
-            config_sha256=c.SHA256[:12],
+            config_sha256=sha[:12],
             script=script,
         )
     return _stamp

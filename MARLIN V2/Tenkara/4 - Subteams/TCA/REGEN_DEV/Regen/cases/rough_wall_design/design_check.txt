@@ -1,0 +1,9 @@
+--- Design check ---   (margin = how far inside the limit; negative = over)
+  check                              limit  rough_wall_d margin        where
+  T_wg max (target)               <= 750 K         750 K     +0   ok   x 260 mm
+  T_wl max (coking)               <= 750 K         695 K    +55   ok   x 263 mm
+  p_out above critical          >= 691 psi       769 psi    +79   ok   injector end
+  p_out above chamber p0        >= 440 psi       769 psi   +329   ok   no injector dp included
+  land min                      >= 0.80 mm       0.81 mm  +0.01   ok   x 252 mm (throat)
+  coolant dp                                      28 psi               
+  coolant T_out                                    415 K               

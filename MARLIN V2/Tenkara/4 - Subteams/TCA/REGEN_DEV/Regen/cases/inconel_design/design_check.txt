@@ -1,0 +1,9 @@
+--- Design check ---   (margin = how far inside the limit; negative = over)
+  check                              limit  inconel_desi margin        where
+  T_wg max (target)              <= 1000 K        1146 K   -146 FAIL   x 250 mm
+  T_wl max (coking)               <= 750 K         858 K   -108 FAIL   x 298 mm
+  p_out above critical          >= 691 psi       719 psi    +29   ok   injector end
+  p_out above chamber p0        >= 440 psi       719 psi   +279   ok   no injector dp included
+  land min                      >= 0.60 mm       0.60 mm  +0.00   ok   x 252 mm (throat)
+  coolant dp                                      78 psi               
+  coolant T_out                                    385 K               

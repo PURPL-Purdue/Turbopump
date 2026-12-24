@@ -5,10 +5,11 @@ cp(T), and NAME, T_MAX, LIMIT_NOTE for the report's validity checks.
 To add one (e.g. ethanol, PLAN item 1): write the module with that interface,
 add it to FLUIDS, then pick it in regen.yaml (jacket.coolant).
 """
-from coolant import ipa_props
+from coolant import ipa_gemini, ipa_props
 
 FLUIDS = {
     "ipa": ipa_props,
+    "ipa_gemini": ipa_gemini,
 }
 
 

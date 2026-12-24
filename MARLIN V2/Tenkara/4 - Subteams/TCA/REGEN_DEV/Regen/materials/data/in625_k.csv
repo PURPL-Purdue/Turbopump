@@ -1,0 +1,18 @@
+# Inconel 625 (wrought, annealed 2100 F) thermal conductivity k(T) [W/(m*K)]
+# Source: design_table_IN718_IN625.csv (IN625_k_WmK_wrought), resampled on a
+# 300-1200 K grid from Special Metals INCONEL alloy 625 datasheet, Table 3.
+# Note: heat-treated LPBF IN625 measured by Graham et al. (2021, INL/JOU-20-60334)
+# ran 1.12-1.15x above this wrought datasheet curve up to 400 C.
+T_K,k_W_mK
+300,9.9
+400,11.3
+500,12.8
+600,14.3
+700,15.7
+800,17.3
+900,18.7
+973,19.8
+1000,20.3
+1033,20.8
+1100,22.0
+1200,24.0

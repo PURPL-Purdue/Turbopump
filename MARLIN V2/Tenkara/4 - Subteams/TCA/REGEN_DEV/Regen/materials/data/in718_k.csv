@@ -1,0 +1,17 @@
+# Inconel 718 (wrought, annealed + aged) thermal conductivity k(T) [W/(m*K)]
+# Source: in718_thermal_conductivity_SI.csv (k_ann_aged_W_mK), converted from
+# Special Metals INCONEL alloy 718 datasheet, Table 5 (70-2000 F, BTU*in/(ft2*h*F)
+# x 0.1442279). Heat-treated LPBF IN718 measured by Graham et al. (2021,
+# INL/JOU-20-60334) matches this wrought curve within 1.00-1.04x up to 400 C.
+T_K,k_W_mK
+294.26,11.39
+366.48,12.55
+477.59,14.42
+588.71,16.15
+699.82,17.88
+810.93,19.61
+922.04,21.35
+1033.15,23.22
+1144.26,24.95
+1255.37,26.83
+1366.48,28.70

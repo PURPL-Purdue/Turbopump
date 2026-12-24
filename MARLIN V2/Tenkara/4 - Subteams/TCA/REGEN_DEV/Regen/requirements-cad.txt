@@ -1,0 +1,9 @@
+# Optional 3D CHT CAD sector generator dependencies (scripts/build_regen_sector.py).
+# Install into a separate virtual environment so the pinned 1D solver environment
+# (requirements.txt, numpy==2.4.4 / scipy==1.16.3) stays untouched:
+#
+#   python -m venv .venv-cad
+#   .venv-cad\Scripts\python.exe -m pip install -r requirements-cad.txt
+
+build123d==0.13.0
+cadquery-ocp-novtk==8.0.1.1.0
