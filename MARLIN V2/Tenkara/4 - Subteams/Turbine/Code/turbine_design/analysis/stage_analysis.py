@@ -1,4 +1,7 @@
-
+"""
+Stage Evaluation and Loss Convergence
+Author: Amanjyoti Mridha
+"""
 from __future__ import annotations
 
 import math
@@ -16,18 +19,15 @@ from .kacker_okapuu import nasa_kacker_okapuu_loss
 import math
 from typing import Callable, Optional
 
+from ..types import _Num
+from ..helpers import _avg
+
 _PROP_TOL = 1e-9
 _PROP_MAX_ITER = 50
 
-
-def _area(area, r_mean, h, name):
-    if area is not None:
-        return area
-    if r_mean is None or h is None:
-        raise ValueError(f"Need {name} area or (r_mean and h) to compute it")
-    return 2.0 * math.pi * r_mean * h
-
-def compute_row_loss(stage, state, row, *, ko_data=None, mu=None):
+def compute_row_loss(stage: Stage, state: Stator_Thermodynamic_State | Rotor_Thermodynamic_State, 
+                     row: str, *, 
+                     ko_data=None, mu=None):
     """
     compute loss for stator or rotor
     """
@@ -35,34 +35,28 @@ def compute_row_loss(stage, state, row, *, ko_data=None, mu=None):
         raise ValueError("row must be 'stator' or 'rotor'")
 
     is_stator = row == "stator"
-    blade: Stator | Rotor = stage.stator if is_stator else stage.rotor
-    if not blade.blade_geometries:
-        raise ValueError(f"{row} has no blade_geometries")
-    bg = blade.meanline_blade_geometry
-    sp = blade.sub_params or {}
+    blisk: Stator | Rotor = stage.stator if is_stator else stage.rotor
+    if not blisk.meanline_blade_geometry:
+        raise ValueError(f"{row} has no meanline blade_geometries")
+    bg = blisk.meanline_blade_geometry
+    sp = blisk.sub_params or {}
 
-    c, h, pitch = blade.c, blade.h, blade.pitch
+    c, h, pitch = blisk.c, blisk.h, blisk.pitch
     bx = bg.bx
-    if bx is None:
-        raise ValueError(f"{row}: blade.bx (axial chord) is not set")
+    if bx <= 0.0:
+        raise ValueError(f"{row}: blade.bx (axial chord) is not set properly")
     
     for nm, v in (("c", c), ("h", h), ("pitch", pitch)):
         if v is None:
             raise ValueError(f"{row}.{nm} is not set")
 
-    r_hub = blade.rhub2
-    r_mean = blade.r_mean_2
-    if r_hub is None:
-        if r_mean is None:
-            raise ValueError(f"{row}: need r_hub_2 or r_mean_2")
-        r_hub = r_mean - 0.5 * h
-    if r_mean is None:
-        r_mean = r_hub + 0.5 * h
-    r_tip = r_hub + h
-    rH_rT = r_hub / r_tip
-    rT_rm = r_tip / r_mean
+    rhub_mean = _avg(blisk.rhub1, blisk.rhub2) if is_stator else _avg(blisk.rhub2, blisk.rhub3)
+    rmean_mean = _avg(blisk.rmean1, blisk.rmean2) if is_stator else _avg(blisk.rmean2, blisk.rmean3)
+    rtip_mean = _avg(blisk.r1, blisk.r2) if is_stator else _avg(blisk.r2, blisk.r3)
+    rH_rT = rhub_mean / rtip_mean
+    rT_rm = rtip_mean / rmean_mean
 
-    te_thickness = sp.get("te_thickness")
+    te_thickness = bg.te_thickness
     if te_thickness is None:
         raise ValueError(f"{row}: set sub_params['te_thickness']")
     if bg.A_t is None:
@@ -78,22 +72,23 @@ def compute_row_loss(stage, state, row, *, ko_data=None, mu=None):
     # R = stage.R
 
     if row == "stator":
+        assert isinstance(state, Stator_Thermodynamic_State)
         M_in = state.M1 if state.M1 is not None else 0.0
         M_out = state.M2
         P_in = state.P1 if state.P1 is not None else state.P01
         P_out = state.P2
-        a_in = state.alpha_1 if state.alpha_1 is not None else 0.0
-        a_out = state.alpha_2
-        V_out, T_out, P_static_out = state.V2, state.T2, state.P2
-        g, R = state.gamma_2, state.R_2
-        metal_in, metal_out = blade.alpha_metal_1, blade.alpha_metal_2
+        a_in = state.alpha1 if state.alpha1 is not None else 0.0
+        a_out = state.alpha2
+        V_out, T_out, P_static_out = state.v2, state.T2, state.P2
+        g, R = state.gamma2, state.R2
+        metal_in, metal_out = blisk.alpha1_metal, blisk.alpha2_metal
     else:
         M_in, M_out = state.M2_rel, state.M3_rel
         P_in, P_out = state.P2, state.P3
         a_in, a_out = state.beta2, state.beta3 # relative flow angles
         V_out, T_out, P_static_out = state.w3, state.T3, state.P3
         g, R = state.gamma_3, state.R_3
-        metal_in, metal_out = blade.beta_metal_2, blade.beta_metal_3
+        metal_in, metal_out = blisk.beta2_metal, blisk.beta3_metal
 
     if metal_in is None or metal_out is None:
         raise ValueError(f"{row}: metal angles not set")
@@ -120,13 +115,14 @@ def _props(gas, T, P):
     return gas.get_gamma(T, P), gas.get_specific_gas_constant(), gas.get_specific_heat(T, P)
 
 
-def _stator_eval(stage, op_point, Y_N, use_cooling=False):
+
+def _stator_eval(stage: Stage, op_point: OperatingPoint, Y_N: float, use_cooling: bool=False):
     st: Stator = stage.stator
-    if not st.blade_geometries:
-        raise ValueError(f"{st} has no blade_geometries")
-    bg = st.blade_geometries[0]
+    if not st.meanline_blade_geometry:
+        raise ValueError(f"{st} has no meanline blade_geometry")
+    bg = st.meanline_blade_geometry
     gas = op_point.gas
-    T01, P01, P2 = stage.T01, stage.P01, stage.P2
+    T01, P01, P2 = op_point.T01, op_point.P01, op_point.P2
     g1, R1, cp1 = _props(gas, T01, P01)  # station 1 (inlet)
 
     # Y_N = (P01 - P02)/(P02 - P2) -> P02
@@ -150,7 +146,7 @@ def _stator_eval(stage, op_point, Y_N, use_cooling=False):
     M2 = V2 / math.sqrt(g * R * T2)
     rho2 = P2 / (R * T2)
 
-    a2 = math.radians(op_point.alpha2_deg)
+    a2 = math.radians(op_point)
     Vx2, Vt2 = V2 * math.cos(a2), V2 * math.sin(a2)
     A2 = _area(st.area_2, st.r_mean_2, st.h, "stator exit")
     mdot2 = rho2 * Vx2 * A2
@@ -162,23 +158,23 @@ def _stator_eval(stage, op_point, Y_N, use_cooling=False):
         return default if v is None else v
 
     s = Stator_Thermodynamic_State(
-        gamma_1=g1, R_1=R1, c_p_1=cp1, gamma_2=g, R_2=R, c_p_2=cp,
-        V1=_p("V1", 0.0), V2=V2, V2_is=math.sqrt(2.0 * cp * (T01 - T2s)),
-        alpha_1=_p("alpha_1", 0.0), alpha_2=op_point.alpha2_deg,
+        gamma1=g1, R1=R1, cp1=cp1, gamma2=g, R2=R, cp2=cp,
+        v1=_p("v1", 0.0), v2=V2, v2_is=math.sqrt(2.0 * cp * (T01 - T2s)),
+        alpha1=_p("alpha1", 0.0), alpha2=op_point.alpha2_deg,
         M1=_p("M1", 0.0), M2=M2,
         P1=_p("P1", P01), P01=P01, T1=_p("T1", T01), T01=T01,
         P2=P2, P2_is=P2, P02=P02, P02_is=P01,
         T2=T2, T2_is=T2s, T02=T02, T02_is=T01,
-        mdot_1=None, mdot_2=mdot2, mdot_diff=None,
+        mdot1=op_point.mdot, mdot2=mdot2, mdot_diff=None,
         efficiency=(T01 - T2) / (T01 - T2s), y_loss=Y_N,
     )
-    kin = dict(Vx2=Vx2, Vt2=Vt2, rho2=rho2, A2=A2, mdot2=mdot2,
-               zeta_N=zeta_N, T2s=T2s)
+    kin = dict(zeta_N=zeta_N, rho2=rho2)
     return s, kin
 
 
-def _rotor_eval(stage, op_point, st_state, st_kin, Y_R, 
-                impulse=False, use_cooling=False):
+def _rotor_eval(stage: Stage, op_point: OperatingPoint, st_state: Stator_Thermodynamic_State, 
+                st_kin: dict, Y_R: float, 
+                impulse: bool=False, use_cooling: bool=False):
     st: Stator = stage.stator
     ro: Rotor = stage.rotor
     if not ro.blade_geometries:
@@ -190,7 +186,7 @@ def _rotor_eval(stage, op_point, st_state, st_kin, Y_R,
 
     V2, T2, P2 = st_state.V2, st_state.T2, st_state.P2
     P02, T02, M2 = st_state.P02, st_state.T02, st_state.M2
-    Vx2, Vt2, rho2 = st_kin["Vx2"], st_kin["Vt2"], st_kin["rho2"]
+    Vx2, Vt2, rho2 = st_state.vx2(), st_state.vt2, st_kin["rho2"]
     g2, R2, cp2 = st_state.gamma_2, st_state.R_2, st_state.c_p_2  # station 2
 
     # rotor inlet (relative frame)
@@ -241,7 +237,7 @@ def _rotor_eval(stage, op_point, st_state, st_kin, Y_R,
 
     A3 = _area(ro.area_3, ro.r_mean_3, ro.h, "rotor exit")
     mdot3 = rho3 * Wx3 * A3
-    mdot2 = st_kin["mdot2"]
+    mdot2 = st_state.mdot2
     mdot_diff = mdot2 - mdot3
 
     r_state = Rotor_Thermodynamic_State(
@@ -258,7 +254,7 @@ def _rotor_eval(stage, op_point, st_state, st_kin, Y_R,
         mdot_2=mdot2, mdot_3=mdot3, mdot_diff=mdot_diff,
         y_loss=Y_R, rpm=stage.rpm,
     )
-    kin = dict(U2=U2, U3=U3, Wx3=Wx3, Vt3=Vt3, omega=omega, rho3=rho3, A3=A3,
+    kin = dict(omega=omega, rho3=rho3, A3=A3,
                zeta_R=zeta_R)
     return r_state, kin
 
@@ -364,6 +360,7 @@ def stage_eval_pressure_loss(stage: Stage, op_point: OperatingPoint,
             lambda Y: _stator_eval(stage, op_point, Y, use_cooling=use_cooling),
             lambda s: compute_row_loss(stage, s, "stator", ko_data=ko_data, mu=mu),
             Y_N0, tol=tol, max_iter=max_iter, relax=relax)
+
     else:
         st_state, st_kin = _stator_eval(stage, op_point, Y_N0, use_cooling=use_cooling)
         ko_N, Y_N, ok_N, hist_N = None, Y_N0, True, []
@@ -382,13 +379,17 @@ def stage_eval_pressure_loss(stage: Stage, op_point: OperatingPoint,
         r_state, r_kin = _rotor_eval(stage, op_point, st_state, st_kin, Y_R0, impulse, use_cooling=use_cooling)
         ko_R, Y_R, ok_R, hist_R = None, Y_R0, True, []
 
+    # type dec
+    st_state : Stator_Thermodynamic_State;
+    r_state: Rotor_Thermodynamic_State;
+
     # unpack
     V2, T2 = st_state.V2, st_state.T2
-    Vx2, Vt2, rho2, A2 = st_kin["Vx2"], st_kin["Vt2"], st_kin["rho2"], st_kin["A2"]
+    Vx2, Vt2, rho2, A2 = st_state.vx2(), st_state.vt2(), st_kin["rho2"], st_kin["A2"]
     zeta_N = st_kin["zeta_N"]
     mdot2 = st_kin["mdot2"]
-    U2, U3, omega = r_kin["U2"], r_kin["U3"], r_kin["omega"]
-    Wx3, Vt3, rho3, A3 = r_kin["Wx3"], r_kin["Vt3"], r_kin["rho3"], r_kin["A3"]
+    U2, U3, omega = r_state.u2, r_state.u3, r_kin["omega"]
+    Wx3, Vt3, rho3, A3 = r_state.wx3(), r_state.vt3(), r_kin["rho3"], r_kin["A3"]
     zeta_R = r_kin["zeta_R"]
     W3, T3, T03, P03 = r_state.w3, r_state.T3, r_state.T03, r_state.P03
     mdot3 = r_state.mdot_3

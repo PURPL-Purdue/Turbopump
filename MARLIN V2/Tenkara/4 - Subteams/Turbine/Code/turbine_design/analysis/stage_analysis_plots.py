@@ -13,7 +13,7 @@ from matplotlib.patches import Arc, Patch
 from PIL import Image
 import plotly.graph_objects as go
 
-from . import turbine_classes as tc
+from ..classes import Rotor, Stator, Stage, StageResult, Rotor_Thermodynamic_State, Stator_Thermodynamic_State
 
 import dataclasses
 import json

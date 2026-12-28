@@ -15,13 +15,15 @@ import json
 @dataclass
 class BladeGeometry:
     # 2D blade geometry
-    x_upper: Optional[list[float]] = None
-    x_lower: Optional[list[float]] = None
-    y_upper: Optional[list[float]] = None
-    y_lower: Optional[list[float]] = None
-    A_t: Optional[float] = None # throat area (technically exit area)
+    bx: float # axial chord
+    pitch: float # pitch (for blade passage)
+    te_thickness: float # trailing edge thickness
+    A_t: float # throat area (technically exit area)
     A_int_t: Optional[float] = None # internal throat area (if supersonic geometry)
-    bx: Optional[float] = None # axial chord
+    x_upper: list[float] = field(default_factory=list)
+    x_lower: list[float] = field(default_factory=list)
+    y_upper: list[float] = field(default_factory=list)
+    y_lower: list[float] = field(default_factory=list)
 
     def __str__(self):
         val = f"BladeGeometry:\n"

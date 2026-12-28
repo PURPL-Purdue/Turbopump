@@ -1,0 +1,1 @@
+This exists because I use the LossInterp class made by Nasa in their turbodesign repo but don't use any of the other things so I didn't want to force needing the installation of that

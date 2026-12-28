@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Literal, Optional, Tuple
+from typing import Literal, Optional, Tuple, Callable
 from enum import Enum
 
 import numpy as np
@@ -25,10 +25,15 @@ class Stage:
 @dataclass
 class OperatingPoint:
     T01: float
-    P02: float
-    alpha2_deg: float
-    beta3_deg: float
+    P01: float
+    P2: float # pressure at rotor inlet (stator exit)
+    rpm: float
+    alpha2: float # flow angle stator exit (degrees)
+    beta3: float # rel flow angle rotor exit (degrees)
+    mdot: float
     gas: gd.Gas = gd.Air()
+
+
 
 @dataclass
 class StageResult:
@@ -67,7 +72,7 @@ class RadialEquilibriumType(Enum):
 
 @dataclass
 class RadialEquilibriumParams:
-    v2_t_function: Optional[callable] = None
-    v3_t_function: Optional[callable] = None
+    v2_t_function: Optional[Callable] = None
+    v3_t_function: Optional[Callable] = None
     re_type: RadialEquilibriumType = RadialEquilibriumType.NONE
 

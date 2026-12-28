@@ -21,28 +21,27 @@ class Rotor:
 
     # velocity triangle components (nominal)
     # from ME533 convention use 2-3 (inlet to exit)
-    design_state: Optional[Rotor_Thermodynamic_State] = None
 
     # geometry
-    c: Optional[float] = None # chord
-    bx: Optional[float] = None # axial chord
-    h: Optional[float] = None # height
-    beta2_metal: Optional[float] = None # metal angle at inlet
-    beta3_metal: Optional[float] = None # metal angle at exit
+    c: float # chord
+    bx: float # axial chord
+    h: float # height
+    beta2_metal: float # metal angle at inlet
+    beta3_metal: float # metal angle at exit
 
-    r2: Optional[float] = None # inlet radius
-    r3: Optional[float] = None # exit radius (= inlet radius for our case)
-    rhub3: Optional[float] = None # hub radius
-    rhub2: Optional[float] = None # hub radius
-    rmean2: Optional[float] = None # mean radius at inlet
-    rmean3: Optional[float] = None # mean radius at exit
+    r2: float # inlet radius
+    r3: float # exit radius (= inlet radius for our case)
+    rhub3: float # hub radius
+    rhub2: float # hub radius
+    rmean2: float # mean radius at inlet
+    rmean3: float # mean radius at exit
 
-    area2: Optional[float] = None # inlet area
-    area3: Optional[float] = None # exit area
+    area2: float # inlet area
+    area3: float # exit area
 
-    num_blades: Optional[int] = None # number of blades
-    pitch: Optional[float] = None # pitch
-    blade_spacing: Optional[float] = None # blade spacing
+    num_blades: int # number of blades
+    pitch: float # pitch
+    blade_spacing: float # blade spacing
 
     blade_geometries: Optional[list[BladeGeometry]] = None
     meanline_blade_geometry: Optional[BladeGeometry] = None
@@ -50,13 +49,7 @@ class Rotor:
     model: Optional[cq.Workplane] = None # cadquery model
 
     # design parameters
-    design_rom: Optional[float] = None # design rotational speed
-    design_torque: Optional[float] = None # design torque
-    design_power: Optional[float] = None # design power
-    design_pressure: Optional[float] = None # design pressure
-    design_temperature: Optional[float] = None # design temperature
-    design_mass_flow: Optional[float] = None # design mass flow
-    design_efficiency: Optional[float] = None # design efficiency
+    design_state: Optional[Rotor_Thermodynamic_State] = None
 
     # additional parameters
     sub_params: Optional[dict] = field(default_factory=dict) # sub-parameters to add things as necessary
@@ -66,16 +59,16 @@ class Rotor:
         val += f"  chord: {self.c}\n"
         val += f"  axial chord: {self.bx}\n"
         val += f"  height: {self.h}\n"
-        val += f"  metal angle at inlet: {self.beta_metal_2}\n"
-        val += f"  metal angle at exit: {self.beta_metal_3}\n"
-        val += f"  inlet radius: {self.r_2}\n"
-        val += f"  exit radius: {self.r_3}\n"
-        val += f"  hub radius at exit: {self.r_hub_3}\n"
-        val += f"  hub radius at inlet: {self.r_hub_2}\n"
-        val += f"  mean radius at inlet: {self.r_mean_2}\n"
-        val += f"  mean radius at exit: {self.r_mean_3}\n"
-        val += f"  inlet area: {self.area_2}\n"
-        val += f"  exit area: {self.area_3}\n"
+        val += f"  metal angle at inlet: {self.beta2_metal}\n"
+        val += f"  metal angle at exit: {self.beta3_metal}\n"
+        val += f"  inlet radius: {self.r2}\n"
+        val += f"  exit radius: {self.r3}\n"
+        val += f"  hub radius at exit: {self.rhub3}\n"
+        val += f"  hub radius at inlet: {self.rhub2}\n"
+        val += f"  mean radius at inlet: {self.rmean2}\n"
+        val += f"  mean radius at exit: {self.rmean3}\n"
+        val += f"  inlet area: {self.area2}\n"
+        val += f"  exit area: {self.area3}\n"
         val += f"  number of blades: {self.num_blades}\n"
         val += f"  pitch: {self.pitch}\n"
         val += f"  blade spacing: {self.blade_spacing}\n"
@@ -94,78 +87,111 @@ class Rotor:
 class Rotor_Thermodynamic_State:
     # thermodynamic state at the rotor for a given condition
     # none = not initialized/calculated yet
+    # convention: in rotation dir pos, away is neg
 
     # gas properties for eval state
-    gamma2: Optional[float] = None # specific heat ratio
-    R2: Optional[float] = None # specific gas constant
-    cp2: Optional[float] = None # specific heat at constant pressure
+    gamma2: float # specific heat ratio
+    R2: float # specific gas constant
+    cp2: float # specific heat at constant pressure
 
-    gamma3: Optional[float] = None # specific heat ratio
-    R3: Optional[float] = None # specific gas constant
-    cp3: Optional[float] = None # specific heat at constant pressure
+    gamma3: float # specific heat ratio
+    R3: float # specific gas constant
+    cp3: float # specific heat at constant pressure
 
     # thermodynamic properties at the rotor
-    P2: Optional[float] = None # pressure at inlet
-    P02: Optional[float] = None # stagnation pressure at inlet
-    T2: Optional[float] = None # temperature at inlet
-    T02: Optional[float] = None # stagnation temperature at inlet
-    v2: Optional[float] = None # velocity at inlet
-    T02_rel_is: Optional[float] = None # relative stagnation temperature at inlet (isentropic)
-    P02_rel_is: Optional[float] = None # relative stagnation pressure at inlet
-    T02_rel: Optional[float] = None # relative stagnation temperature at inlet
-    P02_rel: Optional[float] = None # relative stagnation pressure at inlet
+    P2: float # pressure at inlet
+    P02: float # stagnation pressure at inlet
+    T2: float # temperature at inlet
+    T02: float # stagnation temperature at inlet
+    v2: float # velocity at inlet
+    T02_rel_is: float # relative stagnation temperature at inlet (isentropic)
+    P02_rel_is: float # relative stagnation pressure at inlet
+    T02_rel: float # relative stagnation temperature at inlet
+    P02_rel: float # relative stagnation pressure at inlet
 
-    P02_rel: Optional[float] = None # relative stagnation pressure at inlet
-    T02_rel: Optional[float] = None # relative stagnation temperature at inlet
+    P02_rel: float # relative stagnation pressure at inlet
+    T02_rel: float # relative stagnation temperature at inlet
 
-    w2: Optional[float] = None # relative velocity at inlet
-    u2: Optional[float] = None # blade velocity at inlet
-    M2: Optional[float] = None # Mach number at inlet
-    M2_rel: Optional[float] = None # relative Mach number at inlet
-    alpha2: Optional[float] = None # flow angle at inlet
-    beta2: Optional[float] = None # blade angle at inlet
+    w2: float # relative velocity at inlet
+    u2: float # blade velocity at inlet
+    M2: float # Mach number at inlet
+    M2_rel: float # relative Mach number at inlet
+    alpha2: float # flow angle at inlet
+    beta2: float # blade angle at inlet
 
-    T03_rel: Optional[float] = None # relative stagnation temperature at exit
-    T03_rel_is: Optional[float] = None # relative stagnation temperature at exit (isentropic)
-    T3: Optional[float] = None # temperature at exit
-    T3_is: Optional[float] = None # temperature at exit (isentropic)
-    T03: Optional[float] = None # stagnation temperature at exit
-    P03: Optional[float] = None # stagnation pressure at exit
-    P03_rel: Optional[float] = None # relative stagnation pressure at exit
-    P03_rel_is: Optional[float] = None # relative stagnation pressure at exit (isentropic)
-    P3: Optional[float] = None # pressure at exit
-    P3_is: Optional[float] = None # pressure at exit (isentropic)
+    T03_rel: float # relative stagnation temperature at exit
+    T03_rel_is: float # relative stagnation temperature at exit (isentropic)
+    T3: float # temperature at exit
+    T3_is: float # temperature at exit (isentropic)
+    T03: float # stagnation temperature at exit
+    P03: float # stagnation pressure at exit
+    P03_rel: float # relative stagnation pressure at exit
+    P03_rel_is: float # relative stagnation pressure at exit (isentropic)
+    P3: float # pressure at exit
+    P3_is: float # pressure at exit (isentropic)
 
-    v3: Optional[float] = None # velocity at exit
-    u3: Optional[float] = None # blade velocity at exit
-    w3: Optional[float] = None # relative velocity at exit
-    w3_is: Optional[float] = None # relative velocity at exit (isentropic)
-    alpha3: Optional[float] = None # flow angle at exit
-    beta3: Optional[float] = None # blade angle at exit
-    M3: Optional[float] = None # Mach number at exit
-    M3_rel: Optional[float] = None # relative Mach number at exit
+    v3: float # velocity at exit
+    u3: float # blade velocity at exit
+    w3: float # relative velocity at exit
+    w3_is: float # relative velocity at exit (isentropic)
+    alpha3: float # flow angle at exit
+    beta3: float # blade angle at exit
+    M3: float # Mach number at exit
+    M3_rel: float # relative Mach number at exit
 
-    mdot2: Optional[float] = None # mass flow at inlet
-    mdot3: Optional[float] = None # mass flow at exit, should be equal to mdot_2 if set correctly
-    mdot_diff: Optional[float] = None # difference between mdot_2 and mdot_3
-    mdot_cooling: Optional[float] = None # mass flow of cooling air
-    mdot_cooling_fraction: Optional[float] = None # fraction of cooling air mass flow to total mass flow
+    mdot2: float # mass flow at inlet
+    mdot3: float # mass flow at exit, should be equal to mdot_2 if set correctly
+    mdot_diff: float # difference between mdot_2 and mdot_3
+    mdot_cooling: float # mass flow of cooling air
+    mdot_cooling_fraction: float # fraction of cooling air mass flow to total mass flow
 
-    efficiency: Optional[float] = None # efficiency of the turbine
-    y_loss: Optional[float] = None # loss coefficient of the rotor
-    power_ideal: Optional[float] = None # ideal power of the turbine
-    power_actual: Optional[float] = None # actual power of the turbine
-    rpm: Optional[float] = None # revolutions per minute of the turbine
+    efficiency: float # efficiency of the turbine
+    y_loss: float # loss coefficient of the rotor
+    power_ideal: float # ideal power of the turbine
+    power_actual: float # actual power of the turbine
+    rpm: float # revolutions per minute of the turbine
+
+    def vt2(self):
+        "tangential inlet flow velocity component"
+        return self.v2 * np.sin(np.radians(self.alpha2))
+
+    def vx2(self):
+        "axial inlet flow velocity component"
+        return self.v2 * np.cos(np.radians(self.alpah2))
+
+    def vt3(self):
+        "tangential outlet flow velocity component"
+        return self.v3 * np.sin(np.radians(self.alpha3))
+
+    def vx3(self):
+        "axial outlet flow velocity component"
+        return self.v3 * np.cos(np.radians(self.alpha3))
+
+    def wt2(self):
+        "tangential inlet relative flow velocity component"
+        return self.w2 * np.sin(np.radians(self.beta2))
+
+    def wx2(self):
+        "axial inlet relative flow velocity component"
+        return self.w2 * np.cos(np.radians(self.beta2))
+
+    def wt3(self):
+        "tangential outlet relative flow velocity component"
+        return self.w3 * np.sin(np.radians(self.beta3))
+
+    def wx3(self):
+        "axial outlet relative flow velocity component"
+        return self.w3 * np.cos(np.radians(self.beta3))
 
     def __str__(self):
         # returns all the attributes of the rotor thermodynamic state in a readable format
         val = f"Rotor Thermodynamic State:\n"
-        val += f"  gamma_2: {self.gamma_2}\n"
-        val += f"  R_2: {self.R_2}\n"
-        val += f"  c_p_2: {self.c_p_2}\n"
-        val += f"  gamma_3: {self.gamma_3}\n"
-        val += f"  R_3: {self.R_3}\n"
-        val += f"  c_p_3: {self.c_p_3}\n"
+        val += f"  gamma_2: {self.gamma2}\n"
+        val += f"  R_2: {self.R2}\n"
+        val += f"  c_p_2: {self.cp2}\n"
+        val += f"  gamma_3: {self.gamma3}\n"
+        val += f"  R_3: {self.R3}\n"
+        val += f"  c_p_3: {self.cp3}\n"
         val += f"  P2: {self.P2}\n"
         val += f"  P02: {self.P02}\n"
         val += f"  T2: {self.T2}\n"
@@ -199,8 +225,8 @@ class Rotor_Thermodynamic_State:
         val += f"  beta3: {self.beta3}\n"
         val += f"  M3: {self.M3}\n"
         val += f"  M3_rel: {self.M3_rel}\n"
-        val += f"  mdot_2: {self.mdot_2}\n"
-        val += f"  mdot_3: {self.mdot_3}\n"
+        val += f"  mdot_2: {self.mdot2}\n"
+        val += f"  mdot_3: {self.mdot3}\n"
         val += f"  mdot_diff: {self.mdot_diff}\n"
         val += f"  efficiency: {self.efficiency}\n"
         val += f"  y_loss: {self.y_loss}\n"

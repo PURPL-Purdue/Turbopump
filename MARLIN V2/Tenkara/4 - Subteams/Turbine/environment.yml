@@ -1,0 +1,42 @@
+name: turbopump
+channels:
+  - conda-forge
+  - nodefaults
+
+dependencies:
+  - python=3.12
+  - pip
+
+  # comp and data
+  - numpy
+  - scipy
+  - pandas
+  - matplotlib
+  - sympy
+  - shapely
+  - pillow
+  - requests
+  - pyyaml
+  - openpyxl
+  - tqdm
+  - pint
+
+  # viz tools/nb
+  - plotly
+  - pyvista
+  - dash
+  - jupyterlab
+  - ipykernel
+
+  # gas prop, mesh, cad
+  - coolprop
+  - gmsh
+  - cadquery
+
+  # Qt GUI
+  - pyside6
+
+  # packages from pypi
+  - pip:
+      - cea
+      - kaleido
