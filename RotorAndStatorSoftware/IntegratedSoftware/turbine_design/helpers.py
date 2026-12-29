@@ -4,7 +4,8 @@ Author: Amanjyoti Mridha
 """
 
 import pandas as pd
-from PyQt5.QtWidgets import QMessageBox
+# from PyQt5.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QMessageBox
 
 def export_parameters_to_excel(file_name, configurations, parameters):
     """

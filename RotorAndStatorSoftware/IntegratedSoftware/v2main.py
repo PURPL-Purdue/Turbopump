@@ -1955,7 +1955,8 @@ def compute_off_design_performance():
 
     fig = plt.figure()
     # plt.contourf(rpm_range, mapH['P01'], mapH['power_kW'], mask=mapH['status'] != 'ok')  # mask NaN where status != 'ok'
-    plt.contourf(rpm_range, m_dot_range, mapH['power_kW'], mask=mapH['status'] != 'ok')  # mask NaN where status != 'ok'
+    mapped_power = np.ma.masked_where(mapH['status'] != 'ok', mapH['power_kW'])
+    plt.contourf(rpm_range, m_dot_range, mapped_power)  # mask NaN where status != 'ok'
     plt.xlabel("RPM")
     plt.ylabel("Mass Flow Rate (kg/s)")
     plt.title("Hot Gas Performance Map")
@@ -2053,7 +2054,8 @@ def compute_off_design_performance():
                          alpha2_deg=cg_stator.alpha_metal_2, mu=_mu_sutherland_N2)
     fig = plt.figure()
     # plt.contourf(rpm_range, mapC['P01'], mapC['power_kW'], mask=mapC['status'] != 'ok')  # mask NaN where status != 'ok'
-    plt.contourf(rpm_range, m_dot_range, mapC['power_kW'], mask=mapC['status'] != 'ok')  # mask NaN where status != 'ok'
+    c_mapped_power = np.ma.masked_where(mapH['status'] != 'ok', mapC['power_kW'])
+    plt.contourf(rpm_range, m_dot_range, c_mapped_power)  # mask NaN where status != 'ok'
     plt.xlabel("RPM")
     plt.ylabel("Mass Flow Rate")
     plt.title("Cold Gas Performance Map (kg/s)")

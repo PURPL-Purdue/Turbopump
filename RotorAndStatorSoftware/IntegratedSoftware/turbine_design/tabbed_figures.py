@@ -7,11 +7,13 @@ import matplotlib
 # prevent NoneType error for versions of matplotlib 3.1.0rc1+ by calling matplotlib.use()
 # For more on why it's nececessary, see
 # https://stackoverflow.com/questions/59656632/using-qt5agg-backend-with-matplotlib-3-1-2-get-backend-changes-behavior
-matplotlib.use('qt5agg')
+# matplotlib.use('qt5agg')
+matplotlib.use('QtAgg')
 
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qt5agg import NavigationToolbar2QT as NavigationToolbar
-from PyQt5.QtWidgets import QMainWindow, QApplication, QWidget, QTabWidget, QVBoxLayout
+# from PyQt5.QtWidgets import QMainWindow, QApplication, QWidget, QTabWidget, QVBoxLayout
+from PySide6.QtWidgets import QMainWindow, QApplication, QWidget, QTabWidget, QVBoxLayout
 import matplotlib.pyplot as plt
 import sys
 
@@ -19,7 +21,7 @@ class plotWindow():
     def __init__(self, window_title="plot window", parent=None):
         self.app = QApplication(sys.argv)
         self.MainWindow = QMainWindow()
-        self.MainWindow.__init__()
+        # self.MainWindow.__init__()
         self.MainWindow.setWindowTitle(window_title)
         self.canvases = []
         self.figure_handles = []

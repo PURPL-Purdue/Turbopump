@@ -14,3 +14,8 @@ pyyaml
 cea
 gmsh
 CoolProp
+Pint
+cadquery
+dash
+kaleido
+PySide6

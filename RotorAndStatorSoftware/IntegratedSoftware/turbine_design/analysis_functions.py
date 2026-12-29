@@ -17,6 +17,7 @@ import pathlib
 import requests
 import pickle
 import CoolProp.CoolProp as CP
+from .lossinterp import LossInterp
 
 
 def lerp(x1, y1, x2, y2, x):
@@ -677,8 +678,8 @@ def calculate_blade_design_efficiency(distances,
     return n_total, expected_hp
 
 
-def load_kacker_okapuu_data(path_str="/KackerOkapuu/kackerokapuu.pkl"):
-    path = pathlib.Path(os.getcwd() + "/KackerOkapuu/kackerokapuu.pkl")
+def load_kacker_okapuu_data(path_str="/KackerOkapuu/kackerokapuu2.pkl"):
+    path = pathlib.Path(os.getcwd() + "/KackerOkapuu/kackerokapuu2.pkl")
     # global data
     data = None
     if not path.exists():
