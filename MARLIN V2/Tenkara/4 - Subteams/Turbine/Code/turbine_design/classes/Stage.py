@@ -27,6 +27,7 @@ class OperatingPoint:
     T01: float
     P01: float
     P2: float # pressure at rotor inlet (stator exit)
+    P3: float # pressure at rotor exit
     rpm: float
     alpha2: float # flow angle stator exit (degrees)
     beta3: float # rel flow angle rotor exit (degrees)

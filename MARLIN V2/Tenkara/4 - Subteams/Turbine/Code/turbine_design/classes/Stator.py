@@ -133,7 +133,7 @@ class Stator_Thermodynamic_State:
 
     def vx1(self):
         "axial inlet flow velocity component"
-        return self.v1 * np.cos(np.radians(self.alpah1))
+        return self.v1 * np.cos(np.radians(self.alpha1))
 
     def vt2(self):
         "tangential outlet flow velocity component"

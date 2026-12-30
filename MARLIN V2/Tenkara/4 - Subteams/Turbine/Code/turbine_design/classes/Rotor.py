@@ -109,9 +109,6 @@ class Rotor_Thermodynamic_State:
     T02_rel: float # relative stagnation temperature at inlet
     P02_rel: float # relative stagnation pressure at inlet
 
-    P02_rel: float # relative stagnation pressure at inlet
-    T02_rel: float # relative stagnation temperature at inlet
-
     w2: float # relative velocity at inlet
     u2: float # blade velocity at inlet
     M2: float # Mach number at inlet
@@ -157,7 +154,7 @@ class Rotor_Thermodynamic_State:
 
     def vx2(self):
         "axial inlet flow velocity component"
-        return self.v2 * np.cos(np.radians(self.alpah2))
+        return self.v2 * np.cos(np.radians(self.alpha2))
 
     def vt3(self):
         "tangential outlet flow velocity component"
